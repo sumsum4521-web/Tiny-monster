@@ -83,15 +83,16 @@ function bagTab(){return`<h2>가방</h2><div class="bag" style="margin-top:12px"
  <div style="display:grid;gap:10px">${RECIPES.map((r,i)=>`<div class="recipe">${Object.entries(r.in).map(([k,n],j)=>`${j?`<span class="eq">+</span>`:""}<span class="ing">${ballSVG(k,42)}<span class="x">×${n}</span></span>`).join("")}<span class="eq">→</span><span class="ing">${itemSVG(r.out,48)}</span><span class="grow">${itemName(r.out)}</span><button class="btn sm ${canMake(r)?"ok":""}" data-a="craft" data-i="${i}" ${canMake(r)?"":"disabled"}>합치기</button></div>`).join("")}</div>`}
 
 // ================= 배틀 =================
-function battleTab(){if(!U.mons.length)return`<h2>배틀</h2><div class="card center" style="margin-top:12px"><div style="width:140px;margin:0 auto">${monSVG("chairy")}</div><p>배틀하려면 타몬이 필요해요!<br>먼저 탐험에서 타몬을 잡아 와요.</p><button class="btn" data-a="tab" data-t="explore">탐험하러 가기</button></div>`;
+function battleTab(){if(!U.mons.length)return`<h2>배틀</h2><div class="card center" style="margin-top:12px"><div style="width:140px;margin:0 auto">${monSVG("chairy")}</div><p>배틀하려면 타몬이 필요해요!<br>먼저 탐험에서 타몬을 잡아 와요.</p><button class="btn" data-a="tab" data-t="explore">탐험하러 가기</button></div><button class="card frbtn" data-a="trainer"><span style="font-size:34px">👫</span><span class="grow" style="text-align:left"><b>친구 추가하기</b><br><small class="muted">아이디로 친구를 찾아 신청해요</small></span><span>›</span></button>`;
  const sel=U.mons.find(m=>m.id===V.bsel)||U.mons[0];V.bsel=sel.id;
  return`<div class="row"><h2 class="grow">배틀</h2><span class="pill">${U.wins}승 ${U.losses}패</span></div>
  <div class="card" style="margin-top:12px;display:flex;align-items:center;gap:12px"><div class="grow"><b>3연승하면 선물!</b><br><small class="muted">진화석이나 볼 중 하나를 랜덤으로 받아요</small></div><div class="streak">${[0,1,2].map(i=>`<i class="${U.streak>i?"on":""}">${U.streak>i?"★":""}</i>`).join("")}</div></div>
+ <button class="card frbtn" data-a="trainer"><span style="font-size:34px">👫</span><span class="grow" style="text-align:left"><b>친구와 배틀하기</b><br><small class="muted">아이디로 친구를 찾아 신청하고, 친구의 대표 타몬과 배틀해요</small></span><span>›</span></button>
  <div class="sec"><h3>함께 싸울 타몬 고르기</h3></div><div class="mons">${U.mons.map(m=>`<button class="mcard ${m.id===sel.id?"sel":""}" data-a="bsel" data-id="${m.id}"><span class="lv">Lv.${m.lv}</span>${isTired(m)?`<span class="tired">💤${m.hpPct}%</span>`:""}${monSVG(m.sp,m.form)}<div>${esc(formName(m.sp,m.form))}</div></button>`).join("")}</div>
- ${healHTML(sel)}<div style="position:sticky;bottom:96px;margin-top:16px"><button class="btn cor wide" data-a="fight">⚔️ ${esc(formName(sel.sp,sel.form))}(으)로 배틀 시작!</button></div>`}
+ ${healHTML(sel)}<div style="position:sticky;bottom:96px;margin-top:16px">${isTired(sel)?`<button class="btn wide" disabled>💤 회복해야 배틀할 수 있어요</button>`:`<button class="btn cor wide" data-a="fight">⚔️ ${esc(formName(sel.sp,sel.form))}(으)로 배틀 시작!</button>`}</div>`}
 let B=null;
 function fighter(m){const st=stats(m);const pct=m.hpPct==null?100:m.hpPct;return{m,st,hp:Math.max(1,Math.round(st.hp*pct/100)),max:st.hp,atkM:1,defM:1,guard:false,heals:0,ups:0,downs:0}}
-function startBattle(fr){const me=U.mons.find(m=>m.id===V.bsel)||U.mons[0];if(fr&&fr.fav){const op={sp:fr.fav.sp,form:fr.fav.form,lv:fr.fav.lv,iv:[3,3,3,3]};B={me:fighter(me),op:fighter(op),busy:false,over:false,friend:fr.nick,msg:`${fr.nick} 친구의 ${formName(op.sp,op.form)}${josa(formName(op.sp,op.form),"와","과")} 배틀해요!`};go("fight");return}const pool=Object.keys(SPECIES).filter(k=>!["sandycastle","turtle"].includes(k)||me.lv>=8);const sp=pick(pool),s=SPECIES[sp];
+function startBattle(fr){const me=U.mons.find(m=>m.id===V.bsel)||U.mons[0];if(isTired(me)){toast("💤 "+formName(me.sp,me.form)+"은(는) 지쳐 있어요. 먼저 회복해 주세요!",2200);go("home",{tab:"battle"});return}if(fr&&fr.fav){const op={sp:fr.fav.sp,form:fr.fav.form,lv:fr.fav.lv,iv:[3,3,3,3]};B={me:fighter(me),op:fighter(op),busy:false,over:false,friend:fr.nick,msg:`${fr.nick} 친구의 ${formName(op.sp,op.form)}${josa(formName(op.sp,op.form),"와","과")} 배틀해요!`};go("fight");return}const pool=Object.keys(SPECIES).filter(k=>!["sandycastle","turtle"].includes(k)||me.lv>=8);const sp=pick(pool),s=SPECIES[sp];
  const op={sp,form:s.fw?wpick(s.fw.map((w,i)=>[i,w])):0,lv:Math.max(1,me.lv+rnd(3)-1),iv:[rnd(7),rnd(7),rnd(7),rnd(7)]};
  B={me:fighter(me),op:fighter(op),busy:false,over:false,msg:`야생의 ${formName(op.sp,op.form)}${josa(formName(op.sp,op.form),"이","가")} 배틀을 걸어왔어요!`};U.seen[sp]=1;go("fight")}
 SCREENS.fight=()=>{const hb=(f,who)=>`<div class="hpbox" style="${who==="op"?"left:4%;top:5%":"right:4%;bottom:7%"}"><div class="row" style="gap:6px"><b style="font-weight:400">${esc(formName(f.m.sp,f.m.form))}</b><span class="type" style="background:${TYPES[SPECIES[f.m.sp].type].c};font-size:12px">${SPECIES[f.m.sp].type}</span><span class="en" style="margin-left:auto">Lv.${f.m.lv}</span></div><div class="hp"><i id="hp-${who}" style="width:${f.hp/f.max*100}%"></i></div><div class="small en" id="hpt-${who}" style="text-align:right">${f.hp}/${f.max}</div></div>`;
@@ -432,14 +433,19 @@ async function geoDetect(force){if(GEOS.st==="checking")return;if(!force&&GEOS.a
  const g=geoGet(),man=g.manual&&g.manual.until>Date.now()?g.manual:null;
  if(man){GEOS={st:"ok",place:man.place,label:PLACE[man.place].name,how:"보호자가 정한 곳",at:Date.now()}}
  else try{const c=await geoPos(force);const r=placeFromCoords(c.latitude,c.longitude);GEOS={st:"ok",...r,how:"지금 위치",at:Date.now()}}
- catch(e){GEOS={st:e==="denied"?"denied":"nogps",at:Date.now()}}
+ catch(e){GEOS={st:e==="denied"?"denied":e==="none"?"noapi":"nogps",at:Date.now()}}
  if(V.view==="home"&&V.tab==="explore")render()}
 exploreTab=function(){if(GEOS.st==="idle")setTimeout(()=>geoDetect(),50);
  const S=GEOS,ok=S.st==="ok",P=ok?PLACE[S.place]:null;
  const status=S.st==="checking"||S.st==="idle"?`<div class="geo-now"><div class="pulse">📍</div><div><b>지금 있는 곳을 찾는 중…</b><br><small class="muted">위치 사용을 물어보면 '허용'을 눌러 주세요</small></div></div>`
   :ok?`<div class="geo-now" style="background:linear-gradient(160deg,${P.bg[0]},${P.bg[1]})"><div class="big-em">${P.flag||P.deco}</div><div class="grow"><small class="muted">${esc(S.how)}</small><br><b style="font-size:24px">${esc(S.label)}</b><br><small>${esc(P.desc||"이곳에만 사는 타몬이 있어요!")}</small></div><button class="iconbtn" data-a="georefresh" aria-label="위치 다시 확인">🔄</button></div>
    <button class="btn cor wide" data-a="geogo" style="margin-top:12px;min-height:60px;font-size:22px">🔍 주변 타몬 찾기</button>`
-  :`<div class="geo-now"><div class="big-em">🧭</div><div class="grow"><b>지금 있는 곳을 알 수 없어요</b><br><small class="muted">${S.st==="denied"?"위치 사용이 꺼져 있어요. 보호자에게 위치 허용을 부탁해요.":"이 화면에서는 위치를 쓸 수 없어요."} 보호자가 설정(⚙️) → 보호자 메뉴에서 지금 있는 곳을 정해 줄 수 있어요.</small></div><button class="iconbtn" data-a="georefresh" aria-label="다시 확인">🔄</button></div>`;
+  :`<div class="geo-now"><div class="big-em">🧭</div><div class="grow"><b>지금 있는 곳을 알 수 없어요</b><br><small class="muted">${S.st==="denied"?"위치 사용이 막혀 있어요.":S.st==="noapi"?"이 화면에서는 위치를 쓸 수 없어요.":"위치를 찾지 못했어요."}</small></div></div>
+   <button class="btn sun wide" data-a="georefresh" style="margin-top:12px;min-height:56px">📍 위치 허용하고 다시 찾기</button>
+   <details class="card geohelp" style="margin-top:12px"><summary><b>위치 허용 창이 안 떠요 (보호자용)</b></summary>
+   <p><b>아이패드 · 아이폰</b></p><ol><li>설정 앱 → <b>개인정보 보호 및 보안</b> → <b>위치 서비스</b>를 켜요.</li><li>같은 화면 아래에서 <b>Safari 웹 사이트</b>(크롬이면 <b>Chrome</b>)를 눌러 <b>'앱을 사용하는 동안'</b>을 골라요.</li><li>Safari: 설정 앱 → Safari → <b>위치</b> → '묻기' 또는 '허용'.</li><li>앱으로 돌아와 위의 노란 버튼을 눌러요.</li></ol>
+   <p><b>안드로이드 · 크롬</b></p><ol><li>주소창 왼쪽 자물쇠(또는 설정) 아이콘 → <b>권한</b> → <b>위치</b> → 허용</li><li>휴대폰 설정에서 위치(GPS)가 켜져 있는지 확인해요.</li></ol>
+   <p class="muted small">Claude 앱 안에서는 위치를 쓸 수 없어요. 그럴 때는 설정(⚙️) → 보호자 메뉴에서 지금 있는 곳을 정해 줄 수 있어요.</p></details>`;
  const card=p=>{const sp=[...new Set(p.mons.map(m=>m[0]))].filter(s=>speciesPlace(s)===p),got=sp.filter(s=>U.caught[s]).length,here=ok&&S.place===p.id;
   return`<button class="place ${here?"here-on":""}" data-a="placeinfo" data-p="${p.id}" style="background:linear-gradient(160deg,${p.bg[0]},${p.bg[1]})"><span class="em">${p.flag||p.deco}</span><span><b>${p.name}</b><br><small>${here?"📍 지금 여기!":`타몬 ${got}/${sp.length}`}</small></span></button>`};
  return`<h2>탐험</h2><p class="muted" style="margin:4px 0 12px">진짜로 간 곳에서만 그곳의 타몬을 만날 수 있어요. 여행을 가면 꼭 열어 봐요!</p>${status}
