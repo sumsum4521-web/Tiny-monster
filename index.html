@@ -1886,7 +1886,9 @@ function modal(html,onClose){const bg=document.createElement("div");bg.className
 
 // ================= 소리 (듣기 · 말하기) =================
 let TTS=null,DICT=null;
-const capUse=n=>{try{return window.claude&&window.claude.use?window.claude.use(n):Promise.resolve(null)}catch(e){return Promise.resolve(null)}};
+// Claude 기능은 페이지가 뜬 뒤 조금 있다가 준비돼요. 준비될 때까지 기다려요.
+const claudeReady=new Promise(res=>{let n=0;const t=()=>{if(window.claude&&window.claude.use)return res(true);if(++n>80)return res(false);setTimeout(t,125)};t()});
+const capUse=n=>claudeReady.then(ok=>ok?window.claude.use(n):null).catch(()=>null);
 capUse("tts").then(t=>TTS=t).catch(()=>{});
 capUse("dictation").then(d=>{DICT=d;if(d){d.onPartial(({text})=>listenCb.partial&&listenCb.partial(text));d.onFinal(({text})=>listenCb.final&&listenCb.final(text));d.onState(({state})=>{if(state==="idle"&&listenCb.end)listenCb.end()})}}).catch(()=>{});
 let listenCb={};
@@ -1922,10 +1924,16 @@ let DB=null,UID=null,dbTimer=null;
 const docId=n=>"p_"+hashPin("id:"+n);
 function save(){if(ACC){ACC.updated=Date.now();ACC.d=U;publishMe()}try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}
  if(DB&&UID&&ACC){clearTimeout(dbTimer);const a=JSON.parse(JSON.stringify(ACC));dbTimer=setTimeout(()=>{DB.doc("data/users/"+UID+"/"+docId(a.nick)).set(a).catch(()=>{})},1200)}}
-(async()=>{try{const [db,user]=await Promise.all([capUse("db"),capUse("user")]);if(!db||!user)return;UID=await user.id();if(!UID)return;DB=db;
- const snap=await db.collection("data/users/"+UID).get();if(snap.metadata&&snap.metadata.fromCache)return;let changed=false;
+let dbLoaded=false;
+const DBREADY=(async()=>{try{const [db,user]=await Promise.all([capUse("db"),capUse("user")]);if(!db||!user)return;UID=await user.id();if(!UID)return;DB=db;
+ const snap=await db.collection("data/users/"+UID).get();let changed=false;
  snap.docs.forEach(d=>{const v=d.data();if(!v||!v.nick)return;const loc=store.accounts[v.nick];if(!loc||(v.updated||0)>(loc.updated||0)){store.accounts[v.nick]=JSON.parse(JSON.stringify(v));changed=true}});
- if(changed){try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}if(!ACC)render()}}catch(e){}})();
+ if(changed){try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}}
+ const onServer=new Set(snap.docs.map(d=>d.data()&&d.data().nick));for(const a of Object.values(store.accounts))if(a&&a.nick&&!onServer.has(a.nick))db.doc("data/users/"+UID+"/"+docId(a.nick)).set(JSON.parse(JSON.stringify(a))).catch(()=>{});
+ }catch(e){}finally{dbLoaded=true;if(!ACC)render()}})();
+// 앱을 닫거나 다른 창으로 갈 때 바로 저장
+function flushSave(){if(DB&&UID&&ACC){clearTimeout(dbTimer);DB.doc("data/users/"+UID+"/"+docId(ACC.nick)).set(JSON.parse(JSON.stringify(ACC))).catch(()=>{})}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flushSave()});
 function newData(){return{lvl:0,lvlAt:0,lvHist:[],roomW:[],roomG:[],room:null,avatar:"0-0-0",code:"",friends:[],txp:0,balls:{ball:3,good:0,great:0,super:0,master:0,rainbow:0,galaxy:0},stones:0,mons:[],seen:{},caught:{},lesson:1,today:null,streak:0,wins:0,losses:0,nextId:1,mute:false}}
 function todayState(){if(!U.today||U.today.date!==todayStr()){U.today={date:todayStr(),day:U.lesson,done:[0,0,0,0,0],test:null,got3:0};planDay(U.today)}return U.today}
 // 오늘 배울 것: 내 레벨에 맞는 단어 묶음이나 문법
@@ -1974,13 +1982,13 @@ function loginView(){const names=Object.keys(store.accounts);const m=V.authMode;
  ${m==="join"?`<label class="field"><span>비밀번호 한 번 더</span><input id="pin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="● ● ● ●"></label>`:""}
  <div class="err" id="err"></div>
  <button class="btn wide ${m==="join"?"sun":""}" type="submit">${m==="join"?"가입하고 시작하기":"들어가기"}</button></form>
- <p class="muted small center" style="margin:0">진짜 이름 말고 <b>별명 같은 아이디</b>를 써 주세요. 친구가 이 아이디로 나를 찾아요. 기록은 이 기기${DB?"와 보호자의 Claude 계정":""}에만 저장돼요.</p>
+ ${!dbLoaded&&window.claude?`<p class="muted small center" style="margin:0">☁️ 저장된 기록을 불러오는 중…</p>`:""}<button type="button" class="btn ghost sm" data-a="restore" style="justify-self:center">💾 백업 코드로 기록 되살리기</button><p class="muted small center" style="margin:0">진짜 이름 말고 <b>별명 같은 아이디</b>를 써 주세요. 친구가 이 아이디로 나를 찾아요. 기록은 이 기기${DB?"와 보호자의 Claude 계정":""}에만 저장돼요.</p>
  </div></div>`}
 function bindLogin(){const f=$("#authf");if(!f)return;f.addEventListener("submit",async e=>{e.preventDefault();const nick=$("#nick").value.trim(),pin=$("#pin").value.trim(),err=$("#err");
  if(nick.length<2)return err.textContent="아이디는 2글자 이상이에요.";if(/[^0-9A-Za-z가-힣_]/.test(nick))return err.textContent="아이디는 한글, 영어, 숫자만 쓸 수 있어요.";if(!/^\d{4}$/.test(pin))return err.textContent="비밀번호는 숫자 4개예요.";
- if(V.authMode==="join"){if(store.accounts[nick])return err.textContent="이미 있는 아이디예요. 다른 아이디를 골라요!";if(DB){try{const s=await DB.doc("players/"+pid(nick)).get();if(s.exists)return err.textContent="이미 있는 아이디예요. 다른 아이디를 골라요!"}catch(x){}}if(pin!==$("#pin2").value.trim())return err.textContent="비밀번호가 서로 달라요.";
+ if(V.authMode==="join"){if(!dbLoaded&&window.claude){err.textContent="저장된 기록을 확인하는 중…";await Promise.race([DBREADY,sleep(8000)]);err.textContent=""}if(store.accounts[nick])return err.textContent="이미 있는 아이디예요. 다른 아이디를 골라요!";if(DB){try{const s=await DB.doc("players/"+pid(nick)).get();if(s.exists)return err.textContent="이미 있는 아이디예요. 다른 아이디를 골라요!"}catch(x){}}if(pin!==$("#pin2").value.trim())return err.textContent="비밀번호가 서로 달라요.";
   store.accounts[nick]={nick,pin:hashPin(pin),updated:Date.now(),d:newData()};}
- else{const a=store.accounts[nick];if(!a)return err.textContent="없는 아이디예요. 회원가입을 해 볼까요?";if(a.pin!==hashPin(pin))return err.textContent="비밀번호가 달라요. 다시 해 봐요!"}
+ else{if(!store.accounts[nick]&&!dbLoaded){err.textContent="저장된 기록을 불러오는 중…";await Promise.race([DBREADY,sleep(8000)])}const a=store.accounts[nick];if(!a)return err.textContent="없는 아이디예요. 회원가입을 해 볼까요?";if(a.pin!==hashPin(pin))return err.textContent="비밀번호가 달라요. 다시 해 봐요!"}
  ACC=store.accounts[nick];U=Object.assign(newData(),ACC.d||{});U.balls=Object.assign(newData().balls,U.balls);ensureCode();store.last=nick;save();
  const isNew=V.authMode==="join";V={view:"home",tab:"study",authMode:"login"};render();setTimeout(()=>processInbox().catch(()=>{}),800);if(isNew)setTimeout(()=>{confetti();modal(`<div class="center"><div style="width:150px;margin:0 auto">${monSVG("riple",0)}</div><h2>환영해요, ${esc(nick)}!</h2><p>첫 선물로 볼 3개를 줄게요.<br>먼저 레벨 테스트를 보고, 오늘의 영어 공부를 시작해요!</p><div class="row" style="justify-content:center">${ballSVG("ball",56)}${ballSVG("ball",56)}${ballSVG("ball",56)}</div><button class="btn wide" data-close style="margin-top:14px">좋아요!</button></div>`)},300)})}
 
@@ -2110,8 +2118,13 @@ function testResult(){const T=ST,n=T.score,got=T.gain||0,t=todayState(),left=MAX
  <div style="display:grid;gap:8px;width:100%;text-align:left">${T.results.map(r=>`<div class="res"><span style="font-size:26px">${r.ok?"⭕":"❌"}</span><span class="grow"><b class="en">${r.w.en}</b> = ${esc(r.w.ko)}<br><small class="muted">${r.mode==="ko"?"뜻":"스펠링"} · 내 답: ${esc(r.mine)}</small></span></div>`).join("")}</div>
  <p class="muted small">틀린 단어는 소리 내어 한 번 더 읽어 봐요.</p>${left>0&&n<6?`<button class="btn sun wide" data-a="test">🔁 테스트 다시 보기 (${left}번 남았어요)</button><small class="muted">다시 볼 때는 뜻 쓰기와 스펠링 쓰기 단어가 바뀌어요. 가장 잘한 점수로 볼을 받아요.</small>`:""}<button class="btn ${left>0&&n<6?"ghost":""} wide" data-a="home">확인</button></div></div>`}
 
+// ================= 기록 백업 =================
+const backupCode=()=>"TM1:"+btoa(unescape(encodeURIComponent(JSON.stringify(ACC))));
+function restoreFrom(code){try{const s=code.trim().replace(/^TM1:/,"");const acc=JSON.parse(decodeURIComponent(escape(atob(s))));if(!acc||!acc.nick||!acc.pin||!acc.d)return null;const cur=store.accounts[acc.nick];if(!cur||(acc.updated||0)>=(cur.updated||0))store.accounts[acc.nick]=acc;try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}if(DB&&UID)DB.doc("data/users/"+UID+"/"+docId(acc.nick)).set(acc).catch(()=>{});return acc.nick}catch(e){return null}}
 // ================= 버튼 동작 =================
 const A={
+ restore:()=>{const md=modal(`<h2>백업 코드로 되살리기</h2><p class="muted">설정에서 복사해 둔 백업 코드(TM1:로 시작)를 붙여 넣어요.</p><textarea id="bk" class="fin" style="height:120px;padding:10px;font:14px monospace"></textarea><div class="err" id="bkerr"></div><button class="btn wide" id="bkgo">되살리기</button>`);
+  md.el.querySelector("#bkgo").onclick=()=>{const n=restoreFrom(md.el.querySelector("#bk").value);if(!n)return md.el.querySelector("#bkerr").textContent="백업 코드가 맞지 않아요. 다시 확인해 주세요.";md.close();V.nickFill=n;render();toast(n+" 기록을 되살렸어요! 비밀번호로 들어가요.")}},
  tab:d=>{V.tab=d.t;go("home")},home:()=>go("home"),
  authmode:d=>{V.authMode=d.m;V.nickFill=$("#nick")?$("#nick").value:"";render()},
  pickname:d=>{V.nickFill=d.n;render();setTimeout(()=>$("#pin")&&$("#pin").focus(),50)},
@@ -2277,9 +2290,10 @@ async function endBattle(win,fled){B.over=true;const me=U.mons.find(m=>m.id===B.
 function settings(){const a=3+rnd(7),b=3+rnd(7);let typed="";
  const md=modal(`<div class="row"><h2 class="grow">설정</h2><button class="iconbtn" data-close aria-label="닫기">✕</button></div>
  <p class="muted" style="margin:6px 0 12px">${esc(ACC.nick)} 님</p>
- <div style="display:grid;gap:10px"><button class="btn ghost wide" id="snd">${U.mute?"🔇 소리 켜기":"🔊 소리 끄기"}</button><button class="btn ghost wide" id="out">👋 로그아웃</button></div>
+ <div style="display:grid;gap:10px"><button class="btn ghost wide" id="bkup">💾 내 기록 백업 코드 복사</button><button class="btn ghost wide" id="snd">${U.mute?"🔇 소리 켜기":"🔊 소리 끄기"}</button><button class="btn ghost wide" id="out">👋 로그아웃</button></div>
  <h3 style="margin:18px 0 6px">보호자 메뉴</h3><div id="gate"><p class="muted small" style="margin:0 0 8px">보호자 확인: ${a} × ${b} = ?</p><div class="slots" id="gv" style="min-height:40px;font:600 28px Fredoka"></div><div class="numpad">${[1,2,3,4,5,6,7,8,9,"⌫",0,"OK"].map(k=>`<button data-k="${k}">${k}</button>`).join("")}</div></div>
  <p class="muted small" style="margin-top:14px">타이니 몬스터는 공부를 마치고 노는 게임이에요. 오래 했다면 잠깐 쉬면서 몸을 움직여요!</p>`,()=>render());
+ md.el.querySelector("#bkup").onclick=async()=>{const c=backupCode();let ok=false;try{await navigator.clipboard.writeText(c);ok=true}catch(e){}modal(`<h2>백업 코드</h2><p class="muted">${ok?"복사했어요! ":""}이 코드를 메모장이나 보호자 휴대폰에 저장해 두면, 기록이 사라져도 로그인 화면의 「백업 코드로 기록 되살리기」로 다시 살릴 수 있어요.</p><textarea class="fin" style="height:120px;padding:10px;font:12px monospace" readonly>${esc(c)}</textarea><button class="btn wide" data-close style="margin-top:10px">확인</button>`)};
  md.el.querySelector("#snd").onclick=()=>{U.mute=!U.mute;save();md.close();toast(U.mute?"소리를 껐어요":"소리를 켰어요")};
  md.el.querySelector("#out").onclick=()=>{save();U=null;ACC=null;V={view:"login",tab:"study",authMode:"login"};md.close()};
  md.el.querySelectorAll("[data-k]").forEach(k=>k.onclick=()=>{const v=k.dataset.k;if(v==="⌫")typed=typed.slice(0,-1);else if(v==="OK"){if(+typed===a*b)openParent(md);else{typed="";toast("다시 확인해 주세요")}}else if(typed.length<3)typed+=v;const g=md.el.querySelector("#gv");g&&(g.textContent=typed)})}

@@ -130,9 +130,10 @@ async function endBattle(win,fled){B.over=true;const me=U.mons.find(m=>m.id===B.
 function settings(){const a=3+rnd(7),b=3+rnd(7);let typed="";
  const md=modal(`<div class="row"><h2 class="grow">설정</h2><button class="iconbtn" data-close aria-label="닫기">✕</button></div>
  <p class="muted" style="margin:6px 0 12px">${esc(ACC.nick)} 님</p>
- <div style="display:grid;gap:10px"><button class="btn ghost wide" id="snd">${U.mute?"🔇 소리 켜기":"🔊 소리 끄기"}</button><button class="btn ghost wide" id="out">👋 로그아웃</button></div>
+ <div style="display:grid;gap:10px"><button class="btn ghost wide" id="bkup">💾 내 기록 백업 코드 복사</button><button class="btn ghost wide" id="snd">${U.mute?"🔇 소리 켜기":"🔊 소리 끄기"}</button><button class="btn ghost wide" id="out">👋 로그아웃</button></div>
  <h3 style="margin:18px 0 6px">보호자 메뉴</h3><div id="gate"><p class="muted small" style="margin:0 0 8px">보호자 확인: ${a} × ${b} = ?</p><div class="slots" id="gv" style="min-height:40px;font:600 28px Fredoka"></div><div class="numpad">${[1,2,3,4,5,6,7,8,9,"⌫",0,"OK"].map(k=>`<button data-k="${k}">${k}</button>`).join("")}</div></div>
  <p class="muted small" style="margin-top:14px">타이니 몬스터는 공부를 마치고 노는 게임이에요. 오래 했다면 잠깐 쉬면서 몸을 움직여요!</p>`,()=>render());
+ md.el.querySelector("#bkup").onclick=async()=>{const c=backupCode();let ok=false;try{await navigator.clipboard.writeText(c);ok=true}catch(e){}modal(`<h2>백업 코드</h2><p class="muted">${ok?"복사했어요! ":""}이 코드를 메모장이나 보호자 휴대폰에 저장해 두면, 기록이 사라져도 로그인 화면의 「백업 코드로 기록 되살리기」로 다시 살릴 수 있어요.</p><textarea class="fin" style="height:120px;padding:10px;font:12px monospace" readonly>${esc(c)}</textarea><button class="btn wide" data-close style="margin-top:10px">확인</button>`)};
  md.el.querySelector("#snd").onclick=()=>{U.mute=!U.mute;save();md.close();toast(U.mute?"소리를 껐어요":"소리를 켰어요")};
  md.el.querySelector("#out").onclick=()=>{save();U=null;ACC=null;V={view:"login",tab:"study",authMode:"login"};md.close()};
  md.el.querySelectorAll("[data-k]").forEach(k=>k.onclick=()=>{const v=k.dataset.k;if(v==="⌫")typed=typed.slice(0,-1);else if(v==="OK"){if(+typed===a*b)openParent(md);else{typed="";toast("다시 확인해 주세요")}}else if(typed.length<3)typed+=v;const g=md.el.querySelector("#gv");g&&(g.textContent=typed)})}
