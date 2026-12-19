@@ -61,7 +61,7 @@ const DBREADY=(async()=>{try{const [db,user]=await Promise.all([capUse("db"),cap
  snap.docs.forEach(d=>{const v=d.data();if(!v||!v.nick)return;const loc=store.accounts[v.nick];if(!loc||(v.updated||0)>(loc.updated||0)){store.accounts[v.nick]=JSON.parse(JSON.stringify(v));changed=true}});
  if(changed){try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}}
  const onServer=new Set(snap.docs.map(d=>d.data()&&d.data().nick));for(const a of Object.values(store.accounts))if(a&&a.nick&&!onServer.has(a.nick))db.doc("data/users/"+UID+"/"+docId(a.nick)).set(JSON.parse(JSON.stringify(a))).catch(()=>{});
- }catch(e){}finally{dbLoaded=true;if(!ACC)render()}})();
+ }catch(e){}finally{dbLoaded=true;const ni=document.getElementById("nick");if(!ACC&&!(ni&&ni.value))render()}})();
 // 앱을 닫거나 다른 창으로 갈 때 바로 저장
 function flushSave(){if(DB&&UID&&ACC){clearTimeout(dbTimer);DB.doc("data/users/"+UID+"/"+docId(ACC.nick)).set(JSON.parse(JSON.stringify(ACC))).catch(()=>{})}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flushSave()});
@@ -105,22 +105,22 @@ function loginView(){const names=Object.keys(store.accounts);const m=V.authMode;
  <div class="hero"><div class="bob" style="animation-delay:.3s">${monSVG("teddy",0)}</div><div class="bob">${monSVG("riple",0)}</div><div class="bob" style="animation-delay:.6s">${monSVG("water")}</div></div>
  <div class="center" style="display:flex;justify-content:center">${LOGO(1)}</div>
  <div class="card" style="display:grid;gap:14px">
- <div class="seg"><button data-a="authmode" data-m="login" class="${m==="login"?"on":""}">로그인</button><button data-a="authmode" data-m="join" class="${m==="join"?"on":""}">회원가입</button></div>
+ ${lsOK?"":`<p class="err" style="margin:0">⚠️ 이 브라우저는 기록을 저장하지 못하고 있어요. 개인정보 보호(비공개) 모드를 끄면 저장돼요.</p>`}<div class="seg"><button data-a="authmode" data-m="login" class="${m==="login"?"on":""}">로그인</button><button data-a="authmode" data-m="join" class="${m==="join"?"on":""}">회원가입</button></div>
  ${m==="login"&&names.length?`<div><div class="muted small" style="margin-bottom:6px">이 기기의 친구들</div><div class="chips">${names.map(n=>`<button class="chip" data-a="pickname" data-n="${esc(n)}">${esc(n)}</button>`).join("")}</div></div>`:""}
  <form id="authf" style="display:grid;gap:12px">
- <label class="field"><span>아이디</span><input id="nick" maxlength="10" autocomplete="off" placeholder="예: 로로카" value="${esc(V.nickFill||"")}"></label>
+ <label class="field"><span>아이디</span><input id="nick" maxlength="10" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="예: 로로카" value="${esc(V.nickFill||"")}"></label>
  <label class="field"><span>비밀번호 (숫자 4개)</span><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="● ● ● ●"></label>
  ${m==="join"?`<label class="field"><span>비밀번호 한 번 더</span><input id="pin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="● ● ● ●"></label>`:""}
  <div class="err" id="err"></div>
  <button class="btn wide ${m==="join"?"sun":""}" type="submit">${m==="join"?"가입하고 시작하기":"들어가기"}</button></form>
  ${!dbLoaded&&window.claude?`<p class="muted small center" style="margin:0">☁️ 저장된 기록을 불러오는 중…</p>`:""}<button type="button" class="btn ghost sm" data-a="restore" style="justify-self:center">💾 백업 코드로 기록 되살리기</button><p class="muted small center" style="margin:0">진짜 이름 말고 <b>별명 같은 아이디</b>를 써 주세요. 친구가 이 아이디로 나를 찾아요. 기록은 이 기기${DB?"와 보호자의 Claude 계정":""}에만 저장돼요.</p>
  </div></div>`}
-function bindLogin(){const f=$("#authf");if(!f)return;f.addEventListener("submit",async e=>{e.preventDefault();const nick=$("#nick").value.trim(),pin=$("#pin").value.trim(),err=$("#err");
+function bindLogin(){const f=$("#authf");if(!f)return;f.addEventListener("submit",async e=>{e.preventDefault();const nick=$("#nick").value.normalize("NFC").trim(),pin=$("#pin").value.trim(),err=$("#err");
  if(nick.length<2)return err.textContent="아이디는 2글자 이상이에요.";if(/[^0-9A-Za-z가-힣_]/.test(nick))return err.textContent="아이디는 한글, 영어, 숫자만 쓸 수 있어요.";if(!/^\d{4}$/.test(pin))return err.textContent="비밀번호는 숫자 4개예요.";
- if(V.authMode==="join"){if(!dbLoaded&&window.claude){err.textContent="저장된 기록을 확인하는 중…";await Promise.race([DBREADY,sleep(8000)]);err.textContent=""}if(store.accounts[nick])return err.textContent="이미 있는 아이디예요. 다른 아이디를 골라요!";if(DB){try{const s=await DB.doc("players/"+pid(nick)).get();if(s.exists)return err.textContent="이미 있는 아이디예요. 다른 아이디를 골라요!"}catch(x){}}if(pin!==$("#pin2").value.trim())return err.textContent="비밀번호가 서로 달라요.";
+ if(V.authMode==="join"){if(!dbLoaded&&window.claude){err.textContent="저장된 기록을 확인하는 중…";await Promise.race([DBREADY,sleep(8000)]);err.textContent=""}if(findNick(nick))return err.textContent="이미 있는 아이디예요. 다른 아이디를 골라요!";if(DB){try{const s=await DB.doc("players/"+pid(nick)).get();if(s.exists)return err.textContent="이미 있는 아이디예요. 다른 아이디를 골라요!"}catch(x){}}if(pin!==$("#pin2").value.trim())return err.textContent="비밀번호가 서로 달라요.";
   store.accounts[nick]={nick,pin:hashPin(pin),updated:Date.now(),d:newData()};}
- else{if(!store.accounts[nick]&&!dbLoaded){err.textContent="저장된 기록을 불러오는 중…";await Promise.race([DBREADY,sleep(8000)])}const a=store.accounts[nick];if(!a)return err.textContent="없는 아이디예요. 회원가입을 해 볼까요?";if(a.pin!==hashPin(pin))return err.textContent="비밀번호가 달라요. 다시 해 봐요!"}
- ACC=store.accounts[nick];U=Object.assign(newData(),ACC.d||{});U.balls=Object.assign(newData().balls,U.balls);ensureCode();store.last=nick;save();
+ else{if(!findNick(nick)&&!dbLoaded&&window.claude){err.textContent="저장된 기록을 불러오는 중…";await Promise.race([DBREADY,sleep(8000)])}const fk=findNick(nick),a=fk&&store.accounts[fk];if(!a)return err.textContent=Object.keys(store.accounts).length?"없는 아이디예요. 위에 있는 「이 기기의 친구들」에서 내 아이디를 눌러 봐요.":(lsOK?"없는 아이디예요. 회원가입을 해 볼까요?":"이 브라우저는 기록을 저장하지 못하고 있어요. 개인정보 보호(비공개) 모드를 끄고 다시 해 주세요.");if(a.pin!==hashPin(pin))return err.textContent="비밀번호가 달라요. 다시 해 봐요!"}
+ ACC=store.accounts[findNick(nick)||nick];U=Object.assign(newData(),ACC.d||{});U.balls=Object.assign(newData().balls,U.balls);ensureCode();store.last=nick;save();
  const isNew=V.authMode==="join";V={view:"home",tab:"study",authMode:"login"};render();setTimeout(()=>processInbox().catch(()=>{}),800);if(isNew)setTimeout(()=>{confetti();modal(`<div class="center"><div style="width:150px;margin:0 auto">${monSVG("riple",0)}</div><h2>환영해요, ${esc(nick)}!</h2><p>첫 선물로 볼 3개를 줄게요.<br>먼저 레벨 테스트를 보고, 오늘의 영어 공부를 시작해요!</p><div class="row" style="justify-content:center">${ballSVG("ball",56)}${ballSVG("ball",56)}${ballSVG("ball",56)}</div><button class="btn wide" data-close style="margin-top:14px">좋아요!</button></div>`)},300)})}
 
 // ================= 공부 탭 =================
@@ -249,6 +249,10 @@ function testResult(){const T=ST,n=T.score,got=T.gain||0,t=todayState(),left=MAX
  <div style="display:grid;gap:8px;width:100%;text-align:left">${T.results.map(r=>`<div class="res"><span style="font-size:26px">${r.ok?"⭕":"❌"}</span><span class="grow"><b class="en">${r.w.en}</b> = ${esc(r.w.ko)}<br><small class="muted">${r.mode==="ko"?"뜻":"스펠링"} · 내 답: ${esc(r.mine)}</small></span></div>`).join("")}</div>
  <p class="muted small">틀린 단어는 소리 내어 한 번 더 읽어 봐요.</p>${left>0&&n<6?`<button class="btn sun wide" data-a="test">🔁 테스트 다시 보기 (${left}번 남았어요)</button><small class="muted">다시 볼 때는 뜻 쓰기와 스펠링 쓰기 단어가 바뀌어요. 가장 잘한 점수로 볼을 받아요.</small>`:""}<button class="btn ${left>0&&n<6?"ghost":""} wide" data-a="home">확인</button></div></div>`}
 
+// ================= 아이디 찾기 =================
+const normId=s=>String(s||"").normalize("NFC").replace(/\s+/g,"").toLowerCase();
+function findNick(n){if(store.accounts[n])return n;const k=normId(n);return Object.keys(store.accounts).find(x=>normId(x)===k)||null}
+let lsOK=true;try{localStorage.setItem("tinymon.t","1");localStorage.removeItem("tinymon.t")}catch(e){lsOK=false}
 // ================= 기록 백업 =================
 const backupCode=()=>"TM1:"+btoa(unescape(encodeURIComponent(JSON.stringify(ACC))));
 function restoreFrom(code){try{const s=code.trim().replace(/^TM1:/,"");const acc=JSON.parse(decodeURIComponent(escape(atob(s))));if(!acc||!acc.nick||!acc.pin||!acc.d)return null;const cur=store.accounts[acc.nick];if(!cur||(acc.updated||0)>=(cur.updated||0))store.accounts[acc.nick]=acc;try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}if(DB&&UID)DB.doc("data/users/"+UID+"/"+docId(acc.nick)).set(acc).catch(()=>{});return acc.nick}catch(e){return null}}
