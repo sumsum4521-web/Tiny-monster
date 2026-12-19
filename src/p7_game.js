@@ -218,7 +218,7 @@ studyTab=function(){
 
 // ================= 레벨 테스트 (맞히면 어렵게, 틀리면 쉽게) =================
 let LT=null;
-function lvNext(){const used=LT.used;for(let d=0;d<6;d++)for(const s of [1,-1]){const L=LT.lv+d*s;const c=LVQ.map((q,i)=>[q,i]).filter(([q,i])=>q.lv===L&&!used.has(i));if(c.length){const [q,i]=pick(c);used.add(i);return{q,i,opts:shuffle(q.o.map((o,j)=>({o,ok:j===0})))}}}}
+function lvNext(){const used=LT.used;for(let d=0;d<6;d++)for(const s of [1,-1]){const L=LT.lv+d*s;let c=LVQ.map((q,i)=>[q,i]).filter(([q,i])=>q.lv===L&&!used.has(i));if(LT.n%3===2){const r=c.filter(([q])=>/^(읽고|빈칸|틀린)/.test(q.q));if(r.length)c=r}if(c.length){const [q,i]=pick(c);used.add(i);return{q,i,opts:shuffle(q.o.map((o,j)=>({o,ok:j===0})))}}}}
 SCREENS.lvtest=()=>{const c=LT.cur;return actHead("레벨 테스트",LT.n/20)+`<div class="screen" style="padding-bottom:30px"><div class="card center" style="display:grid;gap:14px;justify-items:center">
  <div class="pill">${LT.n+1} / 20</div><h2 class="${/[a-z]{3}/i.test(c.q.q)&&!/[가-힣]/.test(c.q.q.slice(0,4))?"en":""}" style="font-size:clamp(22px,6vw,30px);line-height:1.3">${esc(c.q.q)}</h2>
  ${c.q.say?`<button class="spk" data-a="say" data-w="${esc(c.q.say)}" aria-label="듣기">🔊</button>`:""}

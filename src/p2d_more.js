@@ -145,3 +145,16 @@ GRAMMAR.push(
 );
 // 문법 순서: 레벨에 맞는 난이도부터, 나머지는 복습으로
 const gramSeq=lv=>{const L=lv||1,all=GRAMMAR.map((g,i)=>({g,i,d:g.d||5})).sort((a,b)=>a.d-b.d||a.i-b.i);const hi=all.filter(x=>x.d>=Math.max(1,L-1)),lo=all.filter(x=>x.d<Math.max(1,L-1));return hi.concat(lo).map(x=>x.g)};
+
+// ===== 레벨 테스트에도 책방과 같은 종류의 문제 (읽고 답하기 · 빈칸 · 틀린 곳 찾기) =====
+[[1,"읽고 답해요: I have a red ball. — 공은 무슨 색이에요?",["빨간색","파란색","노란색","초록색"]],[1,"읽고 답해요: This is my cat. It is small. — 고양이는 어때요?",["작아요","커요","무서워요","졸려요"]],
+ [2,"읽고 답해요: Mina likes apples. She does not like bananas. — 미나가 싫어하는 것은?",["바나나","사과","포도","우유"]],[2,"읽고 답해요: It is rainy today. I have a blue umbrella. — 우산은 무슨 색이에요?",["파란색","노란색","빨간색","검은색"]],
+ [3,"읽고 답해요: Every Sunday, Jun goes to the park with his dad. They ride bikes there. — 준이 공원에서 하는 것은?",["자전거 타기","수영하기","책 읽기","축구하기"]],[3,"읽고 답해요: Lily wakes up at seven and eats bread for breakfast. — 릴리가 아침에 먹는 것은?",["빵","밥","시리얼","과일"]],
+ [4,"빈칸에 알맞은 말: Yesterday my brother ___ a big fish at the lake.",["caught","catch","catches","catching"]],[4,"틀린 부분을 골라요: Last night I watch a funny movie.",["watch","night","funny","movie"]],
+ [5,"빈칸에 알맞은 말: Penguins can't fly, ___ they are great swimmers.",["but","so","because","or"]],[5,"틀린 부분을 골라요: Plants needs sunlight to grow.",["needs","Plants","sunlight","grow"]],
+ [6,"빈칸에 알맞은 말: I have lived in this town ___ I was five.",["since","for","during","when"]],[6,"틀린 부분을 골라요: The cake was make by my grandma.",["make","cake","was","grandma"]],
+ [7,"빈칸에 알맞은 말: The movie was so ___ that I fell asleep.",["boring","bored","bore","bores"]],[7,"틀린 부분을 골라요: I enjoy to read comic books.",["to read","enjoy","comic","books"]],
+ [8,"빈칸에 알맞은 말: If I ___ harder, I would have passed the test.",["had studied","studied","study","have studied"]],[8,"틀린 부분을 골라요: This is the house which I was born.",["which","house","was","born"]],
+ [9,"빈칸에 알맞은 말: ___ tired, she went to bed early.",["Feeling","Felt","Feel","To felt"]],[9,"틀린 부분을 골라요: The number of students are increasing.",["are","number","students","increasing"]],
+ [10,"빈칸에 알맞은 말: Never ___ I seen such a beautiful sunset.",["have","had","did","was"]],[10,"틀린 부분을 골라요: Hardly had I arrived than it started to rain.",["than","Hardly","arrived","started"]]
+].forEach(([lv,q,o])=>LVQ.push({lv,q,o}));
