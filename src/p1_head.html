@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Tiny Monster 타이니 몬스터</title>
+<meta name="claude:search" content="타이니 몬스터는 예비 초등학생을 위한 영어 단어 공부 게임입니다. 하루 여섯 단어를 외우기, 말하기, 쓰기, 짝맞추기, 대화 활동으로 배우고 테스트를 보면 볼을 받아요. 볼로 장소마다 다른 귀여운 작은 몬스터 '타몬'을 잡고, 볼을 합치거나 진화시키고, 배틀을 할 수 있어요. 위치 기반 몬스터 수집 게임과 비슷한 영어 학습 앱입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f3f0ff;--card:#fff;--ink:#2b2350;--sub:#6d66a0;--pri:#6a55e8;--pri2:#8f7cff;--sun:#ffd23f;--cor:#ff6b81;--ok:#2bbf8a;--line:#e3ddff;--sh:0 6px 0 rgba(60,40,160,.12),0 12px 28px rgba(60,40,160,.10)}
+:root[data-theme=dark]{--bg:#17132e;--card:#241f45;--ink:#f3f0ff;--sub:#b5adea;--line:#3a3370;--sh:0 6px 0 rgba(0,0,0,.25),0 12px 28px rgba(0,0,0,.25)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#17132e;--card:#241f45;--ink:#f3f0ff;--sub:#b5adea;--line:#3a3370;--sh:0 6px 0 rgba(0,0,0,.25),0 12px 28px rgba(0,0,0,.25)}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Jua","Fredoka",system-ui,sans-serif;overflow-x:clip;user-select:none;-webkit-user-select:none}
+.en{font-family:"Fredoka","Jua",sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+input{font:inherit;font-size:18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{max-width:620px;margin:0 auto;min-height:100%;position:relative;display:flex;flex-direction:column}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:10px 22px;border-radius:18px;background:var(--pri);color:#fff;font-size:20px;box-shadow:0 5px 0 #4a36c4;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #4a36c4}
+.btn.sun{background:var(--sun);color:#3b2b00;box-shadow:0 5px 0 #d9a800}
+.btn.cor{background:var(--cor);box-shadow:0 5px 0 #d6455c}
+.btn.ok{background:var(--ok);box-shadow:0 5px 0 #1a9168}
+.btn.ghost{background:var(--card);color:var(--pri);box-shadow:0 5px 0 var(--line)}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.btn.wide{width:100%}
+.btn.sm{min-height:44px;font-size:17px;padding:6px 14px;border-radius:14px}
+.card{background:var(--card);border-radius:24px;box-shadow:var(--sh);padding:18px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.center{text-align:center}
+.muted{color:var(--sub)}
+.small{font-size:14px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;background:var(--line);font-size:15px}
+.type{display:inline-block;padding:2px 10px;border-radius:99px;color:#fff;font-size:14px}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#2b2350;color:#fff;padding:12px 20px;border-radius:16px;z-index:99;font-size:17px;max-width:90vw;text-align:center;animation:pop .25s}
+@keyframes pop{from{transform:translateX(-50%) scale(.7);opacity:0}}
+@keyframes bob{50%{transform:translateY(-8px)}}
+@keyframes wob{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadein{from{opacity:0;transform:translateY(12px)}}
+.bob{animation:bob 2.4s ease-in-out infinite}
+.screen{flex:1;padding:16px 16px 120px;animation:fadein .3s}
+.modal-bg{position:fixed;inset:0;background:rgba(20,10,60,.55);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;animation:fadein .2s}
+.modal{background:var(--card);border-radius:28px;padding:22px;width:100%;max-width:440px;max-height:90vh;overflow:auto;box-shadow:var(--sh)}
+</style>
+</head>
+<body>
+<div id="app"></div>
