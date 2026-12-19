@@ -304,7 +304,7 @@ monSVG=function(sp,form=0){if(!R3.ok)return sp==="player"?`<svg viewBox="0 0 200
 try{const c=JSON.parse(localStorage.getItem("tinymon.3d")||"{}");if(c.v===R3.VER)Object.assign(R3.cache,c.m)}catch(e){}
 let _r3save=null;
 function r3pump(){if(R3.busy)return;const imgs=[...document.querySelectorAll("img.m3d")].filter(i=>!R3.cache[i.dataset.k]);if(!imgs.length)return;R3.busy=true;const k=imgs[0].dataset.k;
- setTimeout(()=>{try{const [sp,f]=k.split(":");const S=SPECIES[sp];R3.cache[k]=R3.draw(sp==="player"?scaleModel(M3.player(f),1.3):S.art==="gen"?scaleModel(GEN(S.gen),1.1):M3[S.art](+f))}catch(e){R3.cache[k]="data:image/svg+xml;utf8,"+encodeURIComponent(_mon2d(...k.split(":")))}
+ setTimeout(()=>{try{const [sp,f]=k.split(":");const S=SPECIES[sp];R3.cache[k]=R3.draw(sp==="player"?scaleModel(M3.player(f),1.3):S.art==="gen"?scaleModel(GEN(S.gen),S.gen.sz||1.1):M3[S.art](+f))}catch(e){R3.cache[k]="data:image/svg+xml;utf8,"+encodeURIComponent(_mon2d(...k.split(":")))}
   document.querySelectorAll(`img.m3d[data-k="${k}"]`).forEach(i=>i.src=R3.cache[k]);R3.busy=false;
   clearTimeout(_r3save);_r3save=setTimeout(()=>{try{localStorage.setItem("tinymon.3d",JSON.stringify({v:R3.VER,m:R3.cache}))}catch(e){}},1500);requestAnimationFrame(r3pump)},16)}
 if(R3.ok){new MutationObserver(()=>requestAnimationFrame(r3pump)).observe(document.documentElement,{childList:true,subtree:true})}
