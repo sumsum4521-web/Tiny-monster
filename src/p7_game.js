@@ -493,6 +493,17 @@ A.tsubmit=()=>{const T=ST;const empty=T.qs.filter(q=>!(q.typed||"").trim()).leng
   const n=T.score,t=todayState();U.txp+=10;const first=!t.test;if(first)t.test={score:n,best:0,tries:0,paid:0,splits:[]};const T2=Object.assign({best:t.test.score||0,tries:1,paid:reward(t.test.score||0),splits:[]},t.test);if(first){T2.tries=0;T2.paid=0;T2.best=0}t.test=T2;T2.tries++;T2.score=n;T2.splits.push(T.key);T2.best=Math.max(T2.best,n);const gain=Math.max(0,reward(T2.best)-T2.paid);T2.paid+=gain;T.gain=gain;U.balls.ball+=gain;if(first){U.lesson++;advancePlan(t)}save();if(gain)confetti();T.done=1;T.i=6;render();scrollTo(0,0)};
  if(empty)modal(`<div class="center"><h2>빈칸이 ${empty}개 있어요</h2><p>그래도 채점할까요?</p><div class="row" style="justify-content:center"><button class="btn ghost" data-close>더 쓸래요</button><button class="btn" data-close data-a="tsgo">채점하기</button></div></div>`);else go2();A.tsgo=go2};
 
+
+// ================= 동기 부여: 오늘의 목표 타몬 · 놀이 방법 안내 =================
+function goalMon(){const t=todayState();if(t.goal&&SPECIES[t.goal])return t.goal;const caught=U.caught||{};
+ const home=(PLACES.find(p=>p.id==="home")||PLACES[0]).mons.map(m=>m[0]).filter(id=>SPECIES[id]);let c=home.filter(id=>!caught[id]);if(!c.length)c=Object.keys(SPECIES).filter(id=>!caught[id]&&speciesPlace(id)&&speciesPlace(id).id==="home");if(!c.length)c=home;t.goal=pick(c);save();return t.goal}
+function goalCard(){const t=todayState();if(t.test)return"";const sp=goalMon(),left=t.done.filter(x=>!x).length;
+ return`<div class="goalcard"><div class="gm bob">${monSVG(sp,0)}</div><div class="grow"><small>오늘의 목표 타몬</small><br><b>${esc(formName(sp,0))}</b><p>${left?`활동 <b>${left}개</b>만 더 하면 <b>볼 3개</b>! 볼을 던져서 ${esc(formName(sp,0))}를 잡을 수 있어요.`:`테스트까지 보면 볼을 <b>최대 3개 더</b> 받아요!`}</p>
+ <div class="gballs">${t.done.map(x=>`<span class="st ${x?"on":""}">⭐</span>`).join("")}<span class="gplus">→</span><span class="on">${ballSVG("ball",24)}${ballSVG("ball",24)}${ballSVG("ball",24)}</span></div></div><button class="iconbtn" data-a="howto" aria-label="어떻게 놀아요?">❓</button></div>`}
+A.howto=()=>{const sp=goalMon();const steps=[["📚","오늘의 공부","활동 5개를 하면 볼 3개, 테스트를 보면 볼을 더 받아요."],[ballSVG("ball",44),"볼 모으기","볼을 합치면 더 좋은 볼이 돼요. 좋은 볼일수록 잘 잡혀요."],["🗺️","탐험","진짜로 간 곳에서 그곳의 타몬이 나타나요. 볼을 던져 잡아요!"],["⚔️","배틀 · 진화","잡은 타몬으로 배틀하고, 진화석으로 진화시켜요."]];
+ modal(`<div class="center"><h2>타이니 몬스터는 이렇게 놀아요</h2><div class="howto">${steps.map((s,i)=>`<div class="hstep"><span class="hn">${i+1}</span><span class="hi">${s[0]}</span><span class="grow" style="text-align:left"><b>${s[1]}</b><br><small class="muted">${s[2]}</small></span></div>`).join("")}</div><div style="width:110px;margin:6px auto 0">${monSVG(sp,0)}</div><p style="margin:4px 0 0">오늘은 <b>${esc(formName(sp,0))}</b>를 잡으러 가 볼까요?</p><button class="btn wide" data-close style="margin-top:12px">공부하러 가기!</button></div>`,()=>{U.howSeen=1;save()})};
+const _studyTab2=studyTab;studyTab=function(){let h=_studyTab2();if(!U.lvl)return h;const i=h.indexOf('<div class="acts">');const gc=goalCard();if(gc&&i>=0)h=h.slice(0,i)+gc+h.slice(i);if(!U.howSeen&&!V.howShown){V.howShown=1;setTimeout(()=>A.howto(),400)}return h};
+
 // ================= 시작 =================
 const hot=window.claude&&window.claude.hot;
 function boot(data){if(data&&data.nick&&store.accounts[data.nick]){ACC=store.accounts[data.nick];U=Object.assign(newData(),ACC.d||{});U.balls=Object.assign(newData().balls,U.balls);ensureCode();V={view:"home",tab:data.tab||"study",authMode:"login"}}render()}

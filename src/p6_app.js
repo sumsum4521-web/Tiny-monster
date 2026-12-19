@@ -135,7 +135,7 @@ function studyTab(){const t=todayState(),d=todayDay(),done=t.done.filter(Boolean
  <p class="muted small center" style="margin-top:16px">활동을 모두 끝내면 볼 3개! 테스트 점수에 따라 볼을 더 받아요.</p>`}
 function actHead(title,frac){return`<div class="acthead"><button class="iconbtn" data-a="home" aria-label="그만하기">✕</button><div class="bar"><i style="width:${Math.round(frac*100)}%"></i></div><span>${title}</span></div>`}
 function finishAct(i){const t=todayState();const first=!t.done[i];t.done[i]=1;if(first)U.txp+=5;let gift=false;if(t.done.every(Boolean)&&!t.got3){t.got3=1;U.balls.ball+=3;gift=true}save();
- confetti();modal(`<div class="center"><div style="width:140px;margin:0 auto" class="bob">${monSVG(pick(["teddy","riple","water","kora"]),0)}</div><h2>활동 ${i+1} 완료!</h2>${gift?`<p>활동 5개를 모두 끝냈어요!<br>선물로 <b>볼 3개</b>를 받았어요.</p><div class="row" style="justify-content:center">${ballSVG("ball",56)}${ballSVG("ball",56)}${ballSVG("ball",56)}</div><p class="muted">이제 테스트를 볼 수 있어요.</p>`:first?`<p>참 잘했어요! 다음 활동도 해 볼까요?</p>`:`<p>복습 완료!</p>`}<button class="btn wide" data-close style="margin-top:12px">확인</button></div>`,()=>go("home",{tab:"study"}))}
+ confetti();modal(`<div class="center"><div style="width:140px;margin:0 auto" class="bob">${monSVG(pick(["teddy","riple","water","kora"]),0)}</div><h2>활동 ${i+1} 완료!</h2>${gift?`<p>활동 5개를 모두 끝냈어요!<br>선물로 <b>볼 3개</b>를 받았어요.</p><div class="row" style="justify-content:center">${ballSVG("ball",56)}${ballSVG("ball",56)}${ballSVG("ball",56)}</div><p class="muted">이제 테스트를 볼 수 있어요.</p>`:first?`<p>참 잘했어요! 볼 3개까지 활동 <b>${t.done.filter(x=>!x).length}개</b> 남았어요.</p><div class="row" style="justify-content:center;gap:4px">${t.done.map(x=>`<span style="opacity:${x?1:.25}">⭐</span>`).join("")}</div>`:`<p>복습 완료!</p>`}<button class="btn wide" data-close style="margin-top:12px">확인</button></div>`,()=>go("home",{tab:"study"}))}
 
 // ---- 활동 1 : 외우기 ----
 SCREENS.act0=()=>{const d=todayDay();return actHead("외우기",0)+`<div class="snap" id="snap">${d.w.map((w,i)=>`<section class="snapcard" data-i="${i}"><div class="card"><div class="muted">${i+1} / 6</div><div class="pic">${wordPic(w)}</div><div class="big en">${w.en}</div><div class="kor">${esc(w.ko)}</div>${w.s?`<div class="exs en">${esc(fillS(w))}</div>`:""}<button class="spk" data-a="say" data-w="${esc(w.s?fillS(w):w.en)}" aria-label="다시 듣기">🔊</button>${i<5?`<div class="hint">↓ 아래로 넘기면 다음 단어</div>`:`<button class="btn ok" data-a="done0" style="margin-top:8px">다 외웠어요 ✔</button>`}</div></section>`).join("")}</div>`};
@@ -158,7 +158,7 @@ function next2(){S2.i++;S2.heard=0;S2.fails=0;if(S2.i>=6)return finishAct(1);ren
 let S3=null;
 SCREENS.act2=()=>{const w=todayDay().w[S3.i];return actHead("쓰기",S3.i/6)+`<div class="screen" style="padding-bottom:30px"><div class="card" style="display:grid;gap:12px">
  <div class="row"><div class="pic sm">${wordPic(w)}</div><div class="grow"><div class="en" style="font:700 40px Fredoka">${w.en}</div><div class="kor" style="font-size:22px">${esc(w.ko)}</div></div><button class="spk" data-a="say" data-w="${w.en}">🔊</button></div>
- <div class="muted small">흐린 글씨를 손가락으로 따라 써 봐요 (${S3.i+1} / 6)</div>
+ <div class="muted small">흐린 글씨를 손가락으로 따라 써 봐요 (${S3.i+1} / 6) · 대충 따라 써도 괜찮아요!</div>
  <div class="trace" id="trace"><div class="lines"></div><canvas id="guide"></canvas><canvas id="ink"></canvas></div>
  <div class="row"><button class="btn ghost" data-a="clear3">🧽 지우기</button><button class="btn ok grow" id="done3" data-a="next3" disabled>다 썼어요 ✔</button></div></div></div>`};
 AFTER.act2=()=>{const w=todayDay().w[S3.i],box=$("#trace"),g=$("#guide"),k=$("#ink");const dpr=window.devicePixelRatio||1;
@@ -167,7 +167,7 @@ AFTER.act2=()=>{const w=todayDay().w[S3.i],box=$("#trace"),g=$("#guide"),k=$("#i
  const c=k.getContext("2d");let down=false,last=null,ink=0;
  const pos=e=>{const r=k.getBoundingClientRect();return[(e.clientX-r.left)*dpr,(e.clientY-r.top)*dpr]};
  k.addEventListener("pointerdown",e=>{down=true;last=pos(e);k.setPointerCapture(e.pointerId)});
- k.addEventListener("pointermove",e=>{if(!down)return;const p=pos(e);c.lineCap="round";c.lineJoin="round";c.lineWidth=9*dpr;c.strokeStyle="#ff6b81";c.beginPath();c.moveTo(...last);c.lineTo(...p);c.stroke();ink+=Math.hypot(p[0]-last[0],p[1]-last[1]);last=p;if(ink>w.en.length*60*dpr)$("#done3").disabled=false});
+ k.addEventListener("pointermove",e=>{if(!down)return;const p=pos(e);c.lineCap="round";c.lineJoin="round";c.lineWidth=9*dpr;c.strokeStyle="#ff6b81";c.beginPath();c.moveTo(...last);c.lineTo(...p);c.stroke();ink+=Math.hypot(p[0]-last[0],p[1]-last[1]);last=p;if(ink>w.en.length*28*dpr)$("#done3").disabled=false});
  const up=()=>down=false;k.addEventListener("pointerup",up);k.addEventListener("pointercancel",up);
  S3.clear=()=>{c.clearRect(0,0,k.width,k.height);ink=0;$("#done3").disabled=true};
  setTimeout(()=>say(w.en),300)};

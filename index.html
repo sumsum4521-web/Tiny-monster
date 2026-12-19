@@ -261,6 +261,11 @@ img.m3d{width:100%;height:auto;aspect-ratio:1;display:block}
 .sin{width:100%;min-width:0;min-height:44px;border:none;border-bottom:3px solid #6b5cff;background:transparent;font:600 20px Jua,Fredoka,sans-serif;padding:4px 2px;color:#2b2540;outline:none;border-radius:0}
 .sin.en{font-family:Fredoka,sans-serif}.sin:focus{border-bottom-color:#ff6b81;background:#fff4f6}
 .spk.mini{width:32px;height:32px;font-size:15px;flex:none}
+.goalcard{display:flex;gap:12px;align-items:center;margin-top:14px;background:linear-gradient(135deg,#fff6d6,#ffe3ec);border:2px solid #ffd27a;border-radius:22px;padding:12px}
+.goalcard .gm{width:86px;flex:none}.goalcard small{color:#b07a00;font-weight:600}.goalcard b{font-size:18px}.goalcard p{margin:4px 0;font-size:14px;line-height:1.45}
+.gballs{display:flex;align-items:center;gap:1px;flex-wrap:nowrap}.gballs>span.on:last-child{display:flex;white-space:nowrap}.gballs .st{font-size:17px!important}.gballs span{opacity:.3;filter:grayscale(1)}.gballs .st{font-size:20px}.gballs span.on{opacity:1;filter:none}.gballs .gplus{opacity:1;filter:none;font-size:12px;color:#8a7a50;margin-left:4px}
+.howto{display:grid;gap:8px;margin-top:10px}.hstep{display:flex;align-items:center;gap:10px;background:#f6f3ff;border-radius:16px;padding:8px 10px}
+.hn{width:24px;height:24px;border-radius:50%;background:#6b5cff;color:#fff;font:600 14px Fredoka;display:grid;place-items:center;flex:none}.hi{font-size:32px;width:46px;display:grid;place-items:center;flex:none}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:120;overflow:hidden}
 .confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:3px;animation:fall 1.8s linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
@@ -2029,7 +2034,7 @@ function studyTab(){const t=todayState(),d=todayDay(),done=t.done.filter(Boolean
  <p class="muted small center" style="margin-top:16px">활동을 모두 끝내면 볼 3개! 테스트 점수에 따라 볼을 더 받아요.</p>`}
 function actHead(title,frac){return`<div class="acthead"><button class="iconbtn" data-a="home" aria-label="그만하기">✕</button><div class="bar"><i style="width:${Math.round(frac*100)}%"></i></div><span>${title}</span></div>`}
 function finishAct(i){const t=todayState();const first=!t.done[i];t.done[i]=1;if(first)U.txp+=5;let gift=false;if(t.done.every(Boolean)&&!t.got3){t.got3=1;U.balls.ball+=3;gift=true}save();
- confetti();modal(`<div class="center"><div style="width:140px;margin:0 auto" class="bob">${monSVG(pick(["teddy","riple","water","kora"]),0)}</div><h2>활동 ${i+1} 완료!</h2>${gift?`<p>활동 5개를 모두 끝냈어요!<br>선물로 <b>볼 3개</b>를 받았어요.</p><div class="row" style="justify-content:center">${ballSVG("ball",56)}${ballSVG("ball",56)}${ballSVG("ball",56)}</div><p class="muted">이제 테스트를 볼 수 있어요.</p>`:first?`<p>참 잘했어요! 다음 활동도 해 볼까요?</p>`:`<p>복습 완료!</p>`}<button class="btn wide" data-close style="margin-top:12px">확인</button></div>`,()=>go("home",{tab:"study"}))}
+ confetti();modal(`<div class="center"><div style="width:140px;margin:0 auto" class="bob">${monSVG(pick(["teddy","riple","water","kora"]),0)}</div><h2>활동 ${i+1} 완료!</h2>${gift?`<p>활동 5개를 모두 끝냈어요!<br>선물로 <b>볼 3개</b>를 받았어요.</p><div class="row" style="justify-content:center">${ballSVG("ball",56)}${ballSVG("ball",56)}${ballSVG("ball",56)}</div><p class="muted">이제 테스트를 볼 수 있어요.</p>`:first?`<p>참 잘했어요! 볼 3개까지 활동 <b>${t.done.filter(x=>!x).length}개</b> 남았어요.</p><div class="row" style="justify-content:center;gap:4px">${t.done.map(x=>`<span style="opacity:${x?1:.25}">⭐</span>`).join("")}</div>`:`<p>복습 완료!</p>`}<button class="btn wide" data-close style="margin-top:12px">확인</button></div>`,()=>go("home",{tab:"study"}))}
 
 // ---- 활동 1 : 외우기 ----
 SCREENS.act0=()=>{const d=todayDay();return actHead("외우기",0)+`<div class="snap" id="snap">${d.w.map((w,i)=>`<section class="snapcard" data-i="${i}"><div class="card"><div class="muted">${i+1} / 6</div><div class="pic">${wordPic(w)}</div><div class="big en">${w.en}</div><div class="kor">${esc(w.ko)}</div>${w.s?`<div class="exs en">${esc(fillS(w))}</div>`:""}<button class="spk" data-a="say" data-w="${esc(w.s?fillS(w):w.en)}" aria-label="다시 듣기">🔊</button>${i<5?`<div class="hint">↓ 아래로 넘기면 다음 단어</div>`:`<button class="btn ok" data-a="done0" style="margin-top:8px">다 외웠어요 ✔</button>`}</div></section>`).join("")}</div>`};
@@ -2052,7 +2057,7 @@ function next2(){S2.i++;S2.heard=0;S2.fails=0;if(S2.i>=6)return finishAct(1);ren
 let S3=null;
 SCREENS.act2=()=>{const w=todayDay().w[S3.i];return actHead("쓰기",S3.i/6)+`<div class="screen" style="padding-bottom:30px"><div class="card" style="display:grid;gap:12px">
  <div class="row"><div class="pic sm">${wordPic(w)}</div><div class="grow"><div class="en" style="font:700 40px Fredoka">${w.en}</div><div class="kor" style="font-size:22px">${esc(w.ko)}</div></div><button class="spk" data-a="say" data-w="${w.en}">🔊</button></div>
- <div class="muted small">흐린 글씨를 손가락으로 따라 써 봐요 (${S3.i+1} / 6)</div>
+ <div class="muted small">흐린 글씨를 손가락으로 따라 써 봐요 (${S3.i+1} / 6) · 대충 따라 써도 괜찮아요!</div>
  <div class="trace" id="trace"><div class="lines"></div><canvas id="guide"></canvas><canvas id="ink"></canvas></div>
  <div class="row"><button class="btn ghost" data-a="clear3">🧽 지우기</button><button class="btn ok grow" id="done3" data-a="next3" disabled>다 썼어요 ✔</button></div></div></div>`};
 AFTER.act2=()=>{const w=todayDay().w[S3.i],box=$("#trace"),g=$("#guide"),k=$("#ink");const dpr=window.devicePixelRatio||1;
@@ -2061,7 +2066,7 @@ AFTER.act2=()=>{const w=todayDay().w[S3.i],box=$("#trace"),g=$("#guide"),k=$("#i
  const c=k.getContext("2d");let down=false,last=null,ink=0;
  const pos=e=>{const r=k.getBoundingClientRect();return[(e.clientX-r.left)*dpr,(e.clientY-r.top)*dpr]};
  k.addEventListener("pointerdown",e=>{down=true;last=pos(e);k.setPointerCapture(e.pointerId)});
- k.addEventListener("pointermove",e=>{if(!down)return;const p=pos(e);c.lineCap="round";c.lineJoin="round";c.lineWidth=9*dpr;c.strokeStyle="#ff6b81";c.beginPath();c.moveTo(...last);c.lineTo(...p);c.stroke();ink+=Math.hypot(p[0]-last[0],p[1]-last[1]);last=p;if(ink>w.en.length*60*dpr)$("#done3").disabled=false});
+ k.addEventListener("pointermove",e=>{if(!down)return;const p=pos(e);c.lineCap="round";c.lineJoin="round";c.lineWidth=9*dpr;c.strokeStyle="#ff6b81";c.beginPath();c.moveTo(...last);c.lineTo(...p);c.stroke();ink+=Math.hypot(p[0]-last[0],p[1]-last[1]);last=p;if(ink>w.en.length*28*dpr)$("#done3").disabled=false});
  const up=()=>down=false;k.addEventListener("pointerup",up);k.addEventListener("pointercancel",up);
  S3.clear=()=>{c.clearRect(0,0,k.width,k.height);ink=0;$("#done3").disabled=true};
  setTimeout(()=>say(w.en),300)};
@@ -2681,6 +2686,17 @@ A.tsubmit=()=>{const T=ST;const empty=T.qs.filter(q=>!(q.typed||"").trim()).leng
  const go2=()=>{T.score=0;T.results=T.qs.map(q=>{const mine=(q.typed||"").trim(),ok=q.mode==="ko"?koOK(mine,q.w.ko):enOK(mine,q.w);if(ok)T.score++;return{w:q.w,ok,mine:mine||"(빈칸)",mode:q.mode}});
   const n=T.score,t=todayState();U.txp+=10;const first=!t.test;if(first)t.test={score:n,best:0,tries:0,paid:0,splits:[]};const T2=Object.assign({best:t.test.score||0,tries:1,paid:reward(t.test.score||0),splits:[]},t.test);if(first){T2.tries=0;T2.paid=0;T2.best=0}t.test=T2;T2.tries++;T2.score=n;T2.splits.push(T.key);T2.best=Math.max(T2.best,n);const gain=Math.max(0,reward(T2.best)-T2.paid);T2.paid+=gain;T.gain=gain;U.balls.ball+=gain;if(first){U.lesson++;advancePlan(t)}save();if(gain)confetti();T.done=1;T.i=6;render();scrollTo(0,0)};
  if(empty)modal(`<div class="center"><h2>빈칸이 ${empty}개 있어요</h2><p>그래도 채점할까요?</p><div class="row" style="justify-content:center"><button class="btn ghost" data-close>더 쓸래요</button><button class="btn" data-close data-a="tsgo">채점하기</button></div></div>`);else go2();A.tsgo=go2};
+
+
+// ================= 동기 부여: 오늘의 목표 타몬 · 놀이 방법 안내 =================
+function goalMon(){const t=todayState();if(t.goal&&SPECIES[t.goal])return t.goal;const caught=U.caught||{};
+ const home=(PLACES.find(p=>p.id==="home")||PLACES[0]).mons.map(m=>m[0]).filter(id=>SPECIES[id]);let c=home.filter(id=>!caught[id]);if(!c.length)c=Object.keys(SPECIES).filter(id=>!caught[id]&&speciesPlace(id)&&speciesPlace(id).id==="home");if(!c.length)c=home;t.goal=pick(c);save();return t.goal}
+function goalCard(){const t=todayState();if(t.test)return"";const sp=goalMon(),left=t.done.filter(x=>!x).length;
+ return`<div class="goalcard"><div class="gm bob">${monSVG(sp,0)}</div><div class="grow"><small>오늘의 목표 타몬</small><br><b>${esc(formName(sp,0))}</b><p>${left?`활동 <b>${left}개</b>만 더 하면 <b>볼 3개</b>! 볼을 던져서 ${esc(formName(sp,0))}를 잡을 수 있어요.`:`테스트까지 보면 볼을 <b>최대 3개 더</b> 받아요!`}</p>
+ <div class="gballs">${t.done.map(x=>`<span class="st ${x?"on":""}">⭐</span>`).join("")}<span class="gplus">→</span><span class="on">${ballSVG("ball",24)}${ballSVG("ball",24)}${ballSVG("ball",24)}</span></div></div><button class="iconbtn" data-a="howto" aria-label="어떻게 놀아요?">❓</button></div>`}
+A.howto=()=>{const sp=goalMon();const steps=[["📚","오늘의 공부","활동 5개를 하면 볼 3개, 테스트를 보면 볼을 더 받아요."],[ballSVG("ball",44),"볼 모으기","볼을 합치면 더 좋은 볼이 돼요. 좋은 볼일수록 잘 잡혀요."],["🗺️","탐험","진짜로 간 곳에서 그곳의 타몬이 나타나요. 볼을 던져 잡아요!"],["⚔️","배틀 · 진화","잡은 타몬으로 배틀하고, 진화석으로 진화시켜요."]];
+ modal(`<div class="center"><h2>타이니 몬스터는 이렇게 놀아요</h2><div class="howto">${steps.map((s,i)=>`<div class="hstep"><span class="hn">${i+1}</span><span class="hi">${s[0]}</span><span class="grow" style="text-align:left"><b>${s[1]}</b><br><small class="muted">${s[2]}</small></span></div>`).join("")}</div><div style="width:110px;margin:6px auto 0">${monSVG(sp,0)}</div><p style="margin:4px 0 0">오늘은 <b>${esc(formName(sp,0))}</b>를 잡으러 가 볼까요?</p><button class="btn wide" data-close style="margin-top:12px">공부하러 가기!</button></div>`,()=>{U.howSeen=1;save()})};
+const _studyTab2=studyTab;studyTab=function(){let h=_studyTab2();if(!U.lvl)return h;const i=h.indexOf('<div class="acts">');const gc=goalCard();if(gc&&i>=0)h=h.slice(0,i)+gc+h.slice(i);if(!U.howSeen&&!V.howShown){V.howShown=1;setTimeout(()=>A.howto(),400)}return h};
 
 // ================= 시작 =================
 const hot=window.claude&&window.claude.hot;
