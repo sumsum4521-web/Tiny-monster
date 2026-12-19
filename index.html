@@ -2304,12 +2304,12 @@ function settings(){const a=3+rnd(7),b=3+rnd(7);let typed="";
  const md=modal(`<div class="row"><h2 class="grow">설정</h2><button class="iconbtn" data-close aria-label="닫기">✕</button></div>
  <p class="muted" style="margin:6px 0 12px">${esc(ACC.nick)} 님</p>
  <div style="display:grid;gap:10px"><button class="btn ghost wide" id="bkup">💾 내 기록 백업 코드 복사</button><button class="btn ghost wide" id="snd">${U.mute?"🔇 소리 켜기":"🔊 소리 끄기"}</button><button class="btn ghost wide" id="out">👋 로그아웃</button></div>
- <h3 style="margin:18px 0 6px">보호자 메뉴</h3><div id="gate"><p class="muted small" style="margin:0 0 8px">보호자 확인: ${a} × ${b} = ?</p><div class="slots" id="gv" style="min-height:40px;font:600 28px Fredoka"></div><div class="numpad">${[1,2,3,4,5,6,7,8,9,"⌫",0,"OK"].map(k=>`<button data-k="${k}">${k}</button>`).join("")}</div></div>
+ <h3 style="margin:18px 0 6px">보호자 메뉴</h3><div id="gate"><p class="muted small" style="margin:0 0 8px">보호자 비밀번호 6자리를 눌러 주세요</p><div class="slots" id="gv" style="min-height:40px;font:600 28px Fredoka"></div><div class="numpad">${[1,2,3,4,5,6,7,8,9,"⌫",0,"OK"].map(k=>`<button data-k="${k}">${k}</button>`).join("")}</div></div>
  <p class="muted small" style="margin-top:14px">타이니 몬스터는 공부를 마치고 노는 게임이에요. 오래 했다면 잠깐 쉬면서 몸을 움직여요!</p>`,()=>render());
  md.el.querySelector("#bkup").onclick=async()=>{const c=backupCode();let ok=false;try{await navigator.clipboard.writeText(c);ok=true}catch(e){}modal(`<h2>백업 코드</h2><p class="muted">${ok?"복사했어요! ":""}이 코드를 메모장이나 보호자 휴대폰에 저장해 두면, 기록이 사라져도 로그인 화면의 「백업 코드로 기록 되살리기」로 다시 살릴 수 있어요.</p><textarea class="fin" style="height:120px;padding:10px;font:12px monospace" readonly>${esc(c)}</textarea><button class="btn wide" data-close style="margin-top:10px">확인</button>`)};
  md.el.querySelector("#snd").onclick=()=>{U.mute=!U.mute;save();md.close();toast(U.mute?"소리를 껐어요":"소리를 켰어요")};
  md.el.querySelector("#out").onclick=()=>{save();U=null;ACC=null;V={view:"login",tab:"study",authMode:"login"};md.close()};
- md.el.querySelectorAll("[data-k]").forEach(k=>k.onclick=()=>{const v=k.dataset.k;if(v==="⌫")typed=typed.slice(0,-1);else if(v==="OK"){if(+typed===a*b)openParent(md);else{typed="";toast("다시 확인해 주세요")}}else if(typed.length<3)typed+=v;const g=md.el.querySelector("#gv");g&&(g.textContent=typed)})}
+ md.el.querySelectorAll("[data-k]").forEach(k=>k.onclick=()=>{const v=k.dataset.k;if(v==="⌫")typed=typed.slice(0,-1);else if(v==="OK"){if(typed==="525352")openParent(md);else{typed="";toast("비밀번호가 달라요")}}else if(typed.length<6)typed+=v;const g=md.el.querySelector("#gv");g&&(g.textContent="●".repeat(typed.length))})}
 function openParent(md){const t=todayState();md.el.querySelector("#gate").innerHTML=`<div style="display:grid;gap:10px"><div class="card" style="box-shadow:none;background:var(--bg)"><b>${esc(ACC.nick)}</b><br><small class="muted">${t.day}일째 공부 중 · 잡은 타몬 ${U.mons.length}마리 · ${U.wins}승 ${U.losses}패</small></div>
  <button class="btn ghost wide" id="rt">오늘 공부 처음부터 다시 하기</button><small class="muted">활동과 테스트 기록만 지워요. 받은 볼은 그대로예요.</small></div>`;
  md.el.querySelector("#rt").onclick=()=>{if(t.test)U.lesson=Math.max(1,U.lesson-1);U.today=null;todayState();U.today.got3=t.got3;save();toast("오늘 공부를 다시 할 수 있어요");md.close()}}
@@ -2397,7 +2397,7 @@ SCREENS.lvtest=()=>{const c=LT.cur;return actHead("레벨 테스트",LT.n/20)+`<
  ${c.q.say?`<button class="spk" data-a="say" data-w="${esc(c.q.say)}" aria-label="듣기">🔊</button>`:""}
  <div class="opts" style="width:100%">${c.opts.map((o,j)=>`<button class="opt" data-a="lvans" data-j="${j}"><div class="e" style="font-size:20px">${esc(o.o)}</div></button>`).join("")}</div></div></div>`};
 AFTER.lvtest=()=>{if(LT.cur.q.say&&!LT.cur.said){LT.cur.said=1;setTimeout(()=>say(LT.cur.q.say),400)}};
-A.lvstart=()=>{if(!lvCanRetake())return;LT={n:0,lv:3,used:new Set(),hist:[]};LT.cur=lvNext();go("lvtest")};
+A.lvstart=(d)=>{if(!(d&&d.force)&&!lvCanRetake())return;LT={n:0,lv:3,used:new Set(),hist:[]};LT.cur=lvNext();go("lvtest")};
 A.lvans=(d,b)=>{if(LT.lock)return;LT.lock=1;const o=LT.cur.opts[+d.j];b.style.background=o.ok?"#c8f5e0":"#ffd6de";LT.hist.push({lv:LT.cur.q.lv,ok:o.ok});LT.lv=Math.max(1,Math.min(10,LT.lv+(o.ok?1:-1)));LT.n++;
  setTimeout(()=>{LT.lock=0;if(LT.n>=20)return lvFinish();LT.cur=lvNext();render()},500)};
 function lvFinish(){const last=LT.hist.slice(-8);let lv=Math.round(last.reduce((s,h)=>s+h.lv+(h.ok?.5:-.5),0)/last.length);lv=Math.max(1,Math.min(10,lv));
@@ -2620,9 +2620,14 @@ Object.assign(A,{
   modal(`<div class="center"><div style="font-size:48px">${p.flag||p.deco}</div><h2>${p.name}</h2><p class="muted">${esc(p.desc||"이곳에 가면 만날 수 있는 타몬들이에요.")}</p></div><div class="mons">${sp.map(s=>`<div class="mcard ${U.caught[s]?"":U.seen[s]?"seen":"unk"}">${monSVG(s,0)}<small>${U.caught[s]||U.seen[s]?esc(SPECIES[s].name):"???"}</small></div>`).join("")}</div>
   <p class="center muted small">${here?"지금 여기 있어요! '주변 타몬 찾기'를 눌러요.":"이곳에 직접 가야 만날 수 있어요."}</p><button class="btn wide ${here?"cor":"ghost"}" data-close ${here?'data-a="geogo"':""}>${here?"🔍 주변 타몬 찾기":"닫기"}</button>`)}
 });
-// 보호자 메뉴에 탐험 설정 추가
+// 보호자 메뉴에 레벨 설정 · 탐험 설정 추가
 const _openParent=openParent;
-openParent=function(md){_openParent(md);const box=md.el.querySelector("#gate");const g=geoGet();const wrap=document.createElement("div");
+openParent=function(md){_openParent(md);const box=md.el.querySelector("#gate");
+ const lw=document.createElement("div");lw.innerHTML=`<h3 style="margin:16px 0 6px">레벨</h3><small class="muted">지금 레벨: ${U.lvl?U.lvl+" · "+LVNAME[U.lvl]:"아직 레벨 테스트 전"}</small>
+ <div style="display:grid;gap:8px;margin-top:8px"><button class="btn ghost wide" id="pLv">📝 레벨 테스트 지금 다시 보기</button>
+ <label class="field"><span>레벨 직접 정하기</span><select id="pSet" class="fin"><option value="">— 레벨을 골라요 —</option>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}" ${U.lvl===n?"selected":""}>레벨 ${n} · ${LVNAME[n]}</option>`).join("")}</select></label><small class="muted" id="pMsg"></small></div>`;box.appendChild(lw);
+ lw.querySelector("#pLv").onclick=()=>{md.close();A.lvstart({force:1})};
+ lw.querySelector("#pSet").onchange=e=>{const n=+e.target.value;if(!n)return;U.lvl=n;U.lvlAt=Date.now();const t=todayState();if(!t.test&&!t.done.some(Boolean))planDay(t);save();lw.querySelector("#pMsg").textContent=`레벨 ${n} · ${LVNAME[n]}(으)로 정했어요. ${!t.test&&!t.done.some(Boolean)?"오늘 공부부터":"내일 공부부터"} 이 레벨 단어가 나와요.`};const g=geoGet();const wrap=document.createElement("div");
  wrap.innerHTML=`<h3 style="margin:16px 0 6px">탐험 위치 설정</h3><small class="muted">위치 정보는 이 기기 안에만 저장되고 서버로 보내지 않아요.</small>
  <div style="display:grid;gap:8px;margin-top:8px"><button class="btn ghost wide" id="gHome">🏠 지금 위치를 '우리 집'으로 등록${g.home?" (등록됨)":""}</button><button class="btn ghost wide" id="gSchool">🏫 지금 위치를 '학교'로 등록${g.school?" (등록됨)":""}</button>
  <label class="field"><span>위치가 안 될 때: 지금 있는 곳 정하기 (12시간 동안)</span><select id="gMan" class="fin">${`<option value="">— 위치(GPS)로 자동 찾기 —</option>`+PLACES.map(p=>`<option value="${p.id}" ${g.manual&&g.manual.until>Date.now()&&g.manual.place===p.id?"selected":""}>${p.flag||p.deco} ${p.name}</option>`).join("")}</select></label>
