@@ -4,7 +4,7 @@
 
 ## 바로 해 보기
 
-👉 **https://sumsum4521-web.github.io/tiny-monster/**
+👉 **https://sumsum4521-web.github.io/Tiny-monster/**
 
 휴대폰이나 태블릿 브라우저로 열면 위치(GPS)를 써서 지금 있는 곳의 타몬을 만날 수 있어요.
 
