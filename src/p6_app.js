@@ -96,7 +96,7 @@ function render(){
  app.innerHTML=h;const fn=v==="home"?AFTER["tab_"+V.tab]:AFTER[v];fn&&fn();
 }
 const SCREENS={},AFTER={};
-function topBar(){return`<div class="top"><button class="avbtn" data-a="trainer" aria-label="내 트레이너">${monSVG("player",U.avatar)}<span>Lv.${tLv()}</span></button>${LOGO()}<div class="coins"><span class="coin">${ballSVG("ball",30)}${U.balls.ball}</span><span class="coin">${stoneSVG(30)}${U.stones}</span></div><button class="iconbtn" data-a="settings" aria-label="설정">⚙️</button></div>`}
+function topBar(){return`<div class="top"><button class="avbtn" data-a="trainer" aria-label="내 트레이너">${monSVG("player",U.avatar)}<span>Lv.${tLv()}</span></button>${LOGO()}<div class="coins"><button class="coin" data-a="ballinfo" aria-label="내 볼">${ballSVG("ball",30)}${U.balls.ball}</button><span class="coin">${stoneSVG(30)}${U.stones}</span></div><button class="iconbtn" data-a="settings" aria-label="설정">⚙️</button></div>`}
 function tabBar(){const T=[["study","공부"],["explore","탐험"],["mons","타몬"],["bag","가방"],["battle","배틀"]];return`<nav class="tabs">${T.map(([k,n])=>`<button data-a="tab" data-t="${k}" class="${V.tab===k?"on":""}"><span class="ti">${IC[k]}</span>${n}</button>`).join("")}</nav>`}
 
 // ================= 로그인 · 회원가입 =================

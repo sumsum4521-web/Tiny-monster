@@ -32,7 +32,7 @@ function drawCatch(msg){const s=SPAWN.list[CM.i],sp=SPECIES[s.sp],el=CM.m.el.que
  <div id="cmsg" style="min-height:30px;font-size:20px">${msg||`<span class="rate">잡힐 확률 <b>${rateOf(s,CM.ball)}%</b></span>`}</div>
  ${has?`<div class="ballpick">${BALLS.map(b=>`<button class="bp ${CM.ball===b.id?"on":""}" data-cb="${b.id}" ${U.balls[b.id]?"":"disabled"}>${ballSVG(b.id,48)}<b>×${U.balls[b.id]}</b>${b.name}${b.bonus?`<br>+${b.bonus}%`:""}</button>`).join("")}</div>
  <div class="row"><button class="btn ghost" data-close>그만</button><button class="btn cor grow" id="throw">볼 던지기!</button></div>`
- :`<p>볼이 없어요! 오늘의 영어 공부를 하면 볼을 받을 수 있어요.</p><button class="btn wide" data-close>확인</button>`}`;
+ :`<p><b>볼이 없어요!</b><br>볼은 <b>오늘의 영어 공부</b>를 해야 얻을 수 있어요.<br><small class="muted">활동 5개 → 볼 3개 · 테스트 → 볼 최대 3개 · 영어 책방 → 볼 1개</small></p><div class="row" style="justify-content:center"><button class="btn ghost" data-close>나중에</button><button class="btn" data-close data-a="gostudy">📚 공부하러 가기</button></div>`}`;
  el.querySelectorAll("[data-cb]").forEach(b=>b.onclick=()=>{if(CM.busy)return;CM.ball=b.dataset.cb;drawCatch()});
  const t=el.querySelector("#throw");t&&(t.onclick=throwBall)}
 async function throwBall(){if(CM.busy||!U.balls[CM.ball])return;CM.busy=true;const s=SPAWN.list[CM.i],el=CM.m.el;el.parentNode.dataset.lock=1;U.balls[CM.ball]--;save();
@@ -503,6 +503,16 @@ function goalCard(){const t=todayState();if(t.test)return"";const sp=goalMon(),l
 A.howto=()=>{const sp=goalMon();const steps=[["📚","오늘의 공부","활동 5개를 하면 볼 3개, 테스트를 보면 볼을 더 받아요."],[ballSVG("ball",44),"볼 모으기","볼을 합치면 더 좋은 볼이 돼요. 좋은 볼일수록 잘 잡혀요."],["🗺️","탐험","진짜로 간 곳에서 그곳의 타몬이 나타나요. 볼을 던져 잡아요!"],["⚔️","배틀 · 진화","잡은 타몬으로 배틀하고, 진화석으로 진화시켜요."]];
  modal(`<div class="center"><h2>타이니 몬스터는 이렇게 놀아요</h2><div class="howto">${steps.map((s,i)=>`<div class="hstep"><span class="hn">${i+1}</span><span class="hi">${s[0]}</span><span class="grow" style="text-align:left"><b>${s[1]}</b><br><small class="muted">${s[2]}</small></span></div>`).join("")}</div><div style="width:110px;margin:6px auto 0">${monSVG(sp,0)}</div><p style="margin:4px 0 0">오늘은 <b>${esc(formName(sp,0))}</b>를 잡으러 가 볼까요?</p><button class="btn wide" data-close style="margin-top:12px">공부하러 가기!</button></div>`,()=>{U.howSeen=1;save()})};
 const _studyTab2=studyTab;studyTab=function(){let h=_studyTab2();if(!U.lvl)return h;const i=h.indexOf('<div class="acts">');const gc=goalCard();if(gc&&i>=0)h=h.slice(0,i)+gc+h.slice(i);if(!U.howSeen&&!V.howShown){V.howShown=1;setTimeout(()=>A.howto(),400)}return h};
+
+
+// ================= 볼이 없을 때 안내 =================
+const ballTotal=()=>Object.values(U.balls||{}).reduce((a,b)=>a+(+b||0),0);
+function noBallCard(){if(ballTotal()>0)return"";const t=todayState();const how=t.test?(t.book?"오늘 공부는 다 했어요. 내일 공부하면 볼을 또 받을 수 있어요!":"영어 책방에서 2문제 이상 맞히면 볼 1개를 받아요!"):t.done.every(Boolean)?"테스트를 보면 볼을 최대 3개 받아요!":`활동 ${t.done.filter(x=>!x).length}개를 더 하면 볼 3개를 받아요!`;
+ return`<div class="noball"><div style="flex:none">${ballSVG("ball",52)}</div><div class="grow"><b>볼이 없어요!</b><br><small>볼은 영어 공부를 해야 얻을 수 있어요. ${how}</small></div>${t.test&&t.book?"":`<button class="btn sm" data-a="gostudy">📚 공부하기</button>`}</div>`}
+A.gostudy=()=>{const t=todayState();if(t.test&&!t.book)return A.book?A.book():go("home",{tab:"study"});go("home",{tab:"study"})};
+A.ballinfo=()=>{const n=ballTotal();if(n>0)return toast(`볼이 ${n}개 있어요. 탐험에서 타몬을 잡아 봐요!`,1800);modal(`<div class="center">${noBallCard()}<button class="btn ghost wide" data-close style="margin-top:10px">닫기</button></div>`)};
+const _exT=exploreTab;exploreTab=function(){const h=_exT();const nb=noBallCard();if(!nb)return h;const i=h.indexOf("</p>");return i>=0?h.slice(0,i+4)+nb+h.slice(i+4):nb+h};
+const _bagT=bagTab;bagTab=function(){const h=_bagT();const nb=noBallCard();return nb?h.replace("<h2>가방</h2>","<h2>가방</h2>"+nb):h};
 
 // ================= 시작 =================
 const hot=window.claude&&window.claude.hot;
