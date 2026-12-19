@@ -249,6 +249,8 @@ img.m3d{width:100%;height:auto;aspect-ratio:1;display:block}
 .detc h2{font-size:28px}.detc p{font-size:20px;line-height:1.6;margin:6px 0}.snapcard .detc{gap:14px}
 .detc b{display:block;margin-top:8px}.room .detc p,.card>.detc p{font-size:17px}
 .snapcard .card{overflow:auto}
+.heal{display:grid;gap:8px;background:#fff1f4;border:2px solid #ffc2cf;border-radius:18px;padding:10px 12px;margin:10px 0;text-align:left;color:#5a2a3a}
+.heal .btn svg{flex:none}.tired{position:absolute;top:6px;right:6px;background:#ff6b81;color:#fff;border-radius:99px;padding:0 6px;font:600 12px Fredoka}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:120;overflow:hidden}
 .confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:3px;animation:fall 1.8s linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
@@ -2224,16 +2226,21 @@ async function throwBall(){if(CM.busy||!U.balls[CM.ball])return;CM.busy=true;con
 // ================= 타몬 · 도감 =================
 function monsTab(){const seg=V.mseg||"my";const total=Object.keys(SPECIES).length,got=Object.keys(U.caught).length;
  let body="";
- if(seg==="my"){body=U.mons.length?`<div class="mons">${U.mons.map(m=>`<button class="mcard" data-a="mon" data-id="${m.id}"><span class="lv">Lv.${m.lv}</span>${monSVG(m.sp,m.form)}<div>${esc(formName(m.sp,m.form))}</div></button>`).join("")}</div>`:`<div class="card center"><div style="width:140px;margin:0 auto;filter:brightness(0);opacity:.15">${monSVG("riple",0)}</div><p>아직 잡은 타몬이 없어요.<br>탐험에서 첫 타몬을 잡아 봐요!</p><button class="btn" data-a="tab" data-t="explore">탐험하러 가기</button></div>`}
+ if(seg==="my"){body=U.mons.length?`<div class="mons">${U.mons.map(m=>`<button class="mcard" data-a="mon" data-id="${m.id}"><span class="lv">Lv.${m.lv}</span>${isTired(m)?`<span class="tired">💤${m.hpPct}%</span>`:""}${monSVG(m.sp,m.form)}<div>${esc(formName(m.sp,m.form))}</div></button>`).join("")}</div>`:`<div class="card center"><div style="width:140px;margin:0 auto;filter:brightness(0);opacity:.15">${monSVG("riple",0)}</div><p>아직 잡은 타몬이 없어요.<br>탐험에서 첫 타몬을 잡아 봐요!</p><button class="btn" data-a="tab" data-t="explore">탐험하러 가기</button></div>`}
  else{const groups=PLACES.map(p=>{let sp=[...new Set(p.mons.map(m=>m[0]))].filter(x=>speciesPlace(x)===p);sp=sp.flatMap(x=>SPECIES[x].evo?[x,SPECIES[x].evo.to]:[x]);return[p,sp]}).filter(g=>g[1].length);
   body=groups.map(([p,sp])=>`<div class="sec"><h3>${p.flag||p.deco} ${p.name}</h3></div><div class="mons">${sp.map(s=>{const st=U.caught[s]?"":U.seen[s]?"seen":"unk";const forms=SPECIES[s].forms;return`<button class="mcard ${st}" data-a="dex" data-s="${s}">${monSVG(s,0)}<div>${st==="unk"?"???":esc(SPECIES[s].name)}${forms&&U.caught[s]?`<br><small class="muted">${Object.keys(U.caught[s]).length}/${forms.length} 모습</small>`:""}</div></button>`}).join("")}</div>`).join("")}
  return`<div class="row"><h2 class="grow">타몬</h2><span class="pill">도감 ${got} / ${total}</span></div>
  <div class="seg" style="margin-top:12px"><button data-a="mseg" data-s="my" class="${seg==="my"?"on":""}">내 타몬 (${U.mons.length})</button><button data-a="mseg" data-s="dex" class="${seg==="dex"?"on":""}">도감</button></div><div style="margin-top:14px">${body}</div>`}
 function statBars(st){const mx={hp:200,atk:110,def:110,spd:110},nm={hp:"체력",atk:"공격",def:"방어",spd:"스피드"},col={hp:"#2bbf8a",atk:"#ff6b81",def:"#3d9bff",spd:"#ffb02e"};return Object.keys(nm).map(k=>`<div class="statb"><span>${nm[k]}</span><i><b style="width:${Math.min(100,st[k]/mx[k]*100)}%;background:${col[k]}"></b></i><span class="en">${st[k]}</span></div>`).join("")}
 function moveList(sp){return[TACKLE,...SPECIES[sp].moves].map(mv=>`<div class="move"><span class="type" style="background:${mv[1]?TYPES[mv[1]].c:"#9a92c0"}">${mv[1]||"기본"}</span><span class="grow">${mv[0]}</span><small class="muted">${mv[3]?({heal:"체력 회복",up:"공격 올리기",guard:"막기",down:"상대 방어 내리기"})[mv[3]]:"위력 "+mv[2]}</small></div>`).join("")}
+// 지친 타몬 회복: 볼 2개 또는 진화석 1개
+const isTired=m=>m&&m.hpPct!=null&&m.hpPct<100;
+function healHTML(m){return isTired(m)?`<div class="heal"><div><b>💤 지쳐 있어요 · 체력 ${m.hpPct}%</b><br><small class="muted">배틀에서 져서 체력이 줄었어요. 회복하면 다시 100%가 돼요.</small></div><div class="row" style="gap:6px"><button class="btn sm ok" data-heal="ball" data-hid="${m.id}" ${U.balls.ball>=2?"":"disabled"}>${ballSVG("ball",26)} 볼 2개</button><button class="btn sm sun" data-heal="stone" data-hid="${m.id}" ${U.stones>=1?"":"disabled"}>${stoneSVG(26)} 진화석 1개</button></div></div>`:""}
+function healMon(id,kind){const m=U.mons.find(x=>x.id===+id);if(!isTired(m))return false;if(kind==="ball"){if(U.balls.ball<2)return false;U.balls.ball-=2}else{if(U.stones<1)return false;U.stones--}m.hpPct=100;save();toast(formName(m.sp,m.form)+" 체력이 다 회복됐어요! 💖");return true}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-heal]");if(!b||b.disabled)return;e.stopPropagation();if(healMon(b.dataset.hid,b.dataset.heal)){const md=b.closest(".modal-bg");if(md){const h=b.closest(".heal");h&&h.remove()}else render()}},true);
 function monModal(id){const m=U.mons.find(x=>x.id===id);if(!m)return;const s=SPECIES[m.sp],st=stats(m),ev=s.evo;
  const md=modal(`<div class="center"><div style="width:180px;margin:0 auto" class="bob" id="mart">${monSVG(m.sp,m.form)}</div><div class="row" style="justify-content:center"><h2>${esc(formName(m.sp,m.form))}</h2><span class="type" style="background:${TYPES[s.type].c}">${s.type}</span></div>
- <div class="muted">Lv.${m.lv} · 경험치 ${m.exp}/${expNeed(m.lv)}</div></div><p>${esc(s.desc)}</p><div style="display:grid;gap:6px">${statBars(st)}</div>
+ <div class="muted">Lv.${m.lv} · 경험치 ${m.exp}/${expNeed(m.lv)}</div></div>${healHTML(m)}<p>${esc(s.desc)}</p><div style="display:grid;gap:6px">${statBars(st)}</div>
  <h3 style="margin:14px 0 8px">기술</h3><div style="display:grid;gap:6px">${moveList(m.sp)}</div>
  <p class="small muted">강한 상대: ${TYPES[s.type].s.join(", ")} 타입</p>
  ${ev?`<div class="card" style="margin-top:10px;display:flex;align-items:center;gap:10px;box-shadow:none;background:var(--bg)"><div style="width:70px">${monSVG(ev.to,0)}</div><div class="grow">진화하면 <b>${SPECIES[ev.to].name}</b>!<br><small class="muted">진화석 ${ev.stones}개 필요 (지금 ${U.stones}개)</small></div><button class="btn ok sm" id="evo" ${U.stones>=ev.stones?"":"disabled"}>진화</button></div>`:""}
@@ -2259,10 +2266,10 @@ function battleTab(){if(!U.mons.length)return`<h2>배틀</h2><div class="card ce
  const sel=U.mons.find(m=>m.id===V.bsel)||U.mons[0];V.bsel=sel.id;
  return`<div class="row"><h2 class="grow">배틀</h2><span class="pill">${U.wins}승 ${U.losses}패</span></div>
  <div class="card" style="margin-top:12px;display:flex;align-items:center;gap:12px"><div class="grow"><b>3연승하면 선물!</b><br><small class="muted">진화석이나 볼 중 하나를 랜덤으로 받아요</small></div><div class="streak">${[0,1,2].map(i=>`<i class="${U.streak>i?"on":""}">${U.streak>i?"★":""}</i>`).join("")}</div></div>
- <div class="sec"><h3>함께 싸울 타몬 고르기</h3></div><div class="mons">${U.mons.map(m=>`<button class="mcard ${m.id===sel.id?"sel":""}" data-a="bsel" data-id="${m.id}"><span class="lv">Lv.${m.lv}</span>${monSVG(m.sp,m.form)}<div>${esc(formName(m.sp,m.form))}</div></button>`).join("")}</div>
- <div style="position:sticky;bottom:96px;margin-top:16px"><button class="btn cor wide" data-a="fight">⚔️ ${esc(formName(sel.sp,sel.form))}(으)로 배틀 시작!</button></div>`}
+ <div class="sec"><h3>함께 싸울 타몬 고르기</h3></div><div class="mons">${U.mons.map(m=>`<button class="mcard ${m.id===sel.id?"sel":""}" data-a="bsel" data-id="${m.id}"><span class="lv">Lv.${m.lv}</span>${isTired(m)?`<span class="tired">💤${m.hpPct}%</span>`:""}${monSVG(m.sp,m.form)}<div>${esc(formName(m.sp,m.form))}</div></button>`).join("")}</div>
+ ${healHTML(sel)}<div style="position:sticky;bottom:96px;margin-top:16px"><button class="btn cor wide" data-a="fight">⚔️ ${esc(formName(sel.sp,sel.form))}(으)로 배틀 시작!</button></div>`}
 let B=null;
-function fighter(m){const st=stats(m);return{m,st,hp:st.hp,max:st.hp,atkM:1,defM:1,guard:false,heals:0,ups:0,downs:0}}
+function fighter(m){const st=stats(m);const pct=m.hpPct==null?100:m.hpPct;return{m,st,hp:Math.max(1,Math.round(st.hp*pct/100)),max:st.hp,atkM:1,defM:1,guard:false,heals:0,ups:0,downs:0}}
 function startBattle(fr){const me=U.mons.find(m=>m.id===V.bsel)||U.mons[0];if(fr&&fr.fav){const op={sp:fr.fav.sp,form:fr.fav.form,lv:fr.fav.lv,iv:[3,3,3,3]};B={me:fighter(me),op:fighter(op),busy:false,over:false,friend:fr.nick,msg:`${fr.nick} 친구의 ${formName(op.sp,op.form)}${josa(formName(op.sp,op.form),"와","과")} 배틀해요!`};go("fight");return}const pool=Object.keys(SPECIES).filter(k=>!["sandycastle","turtle"].includes(k)||me.lv>=8);const sp=pick(pool),s=SPECIES[sp];
  const op={sp,form:s.fw?wpick(s.fw.map((w,i)=>[i,w])):0,lv:Math.max(1,me.lv+rnd(3)-1),iv:[rnd(7),rnd(7),rnd(7),rnd(7)]};
  B={me:fighter(me),op:fighter(op),busy:false,over:false,msg:`야생의 ${formName(op.sp,op.form)}${josa(formName(op.sp,op.form),"이","가")} 배틀을 걸어왔어요!`};U.seen[sp]=1;go("fight")}
@@ -2299,8 +2306,8 @@ async function endBattle(win,fled){B.over=true;const me=U.mons.find(m=>m.id===B.
   const gain=12+B.op.m.lv*4;me.exp+=gain;let up=0;while(me.exp>=expNeed(me.lv)){me.exp-=expNeed(me.lv);me.lv++;up++}U.wins++;U.txp+=15;U.streak++;let gift="";
   if(U.streak>=3){U.streak=0;if(Math.random()<.5){U.stones++;gift=`<div style="margin:10px 0">${stoneSVG(80)}</div><b>3연승 선물: 진화석!</b>`}else{U.balls.ball++;gift=`<div style="margin:10px 0">${ballSVG("ball",80)}</div><b>3연승 선물: 볼!</b>`}}
   save();confetti();html=`<h2>승리! 🏆</h2><div style="width:150px;margin:0 auto" class="bob">${monSVG(me.sp,me.form)}</div><p>경험치 +${gain}${up?`<br><b>레벨 업! Lv.${me.lv}</b>`:""}</p>${gift||`<p class="muted">연승 ${U.streak}/3 · 3연승하면 선물!</p>`}`}
- else{U.losses++;U.streak=0;save();if(!fled){const fe=document.getElementById("f-me");fe&&(fe.style.opacity=.3);blog("져 버렸어요…");await sleep(700)}
-  html=`<h2>${fled?"도망쳤어요!":"아쉽게 졌어요"}</h2><div style="width:140px;margin:0 auto">${monSVG(me.sp,me.form)}</div><p>연승이 처음부터 다시 시작돼요.<br>타입 상성을 생각하면 더 잘 싸울 수 있어요!</p>`}
+ else{U.losses++;U.streak=0;me.hpPct=Math.min(me.hpPct==null?100:me.hpPct,50);save();if(!fled){const fe=document.getElementById("f-me");fe&&(fe.style.opacity=.3);blog("져 버렸어요…");await sleep(700)}
+  html=`<h2>${fled?"도망쳤어요!":"아쉽게 졌어요"}</h2><div style="width:140px;margin:0 auto">${monSVG(me.sp,me.form)}</div><p>${esc(formName(me.sp,me.form))}의 체력이 <b>50%</b>가 됐어요.<br>연승도 처음부터 다시 시작돼요.</p>${healHTML(me)}`}
  modal(`<div class="center">${html}<button class="btn wide" data-close style="margin-top:10px">확인</button></div>`,()=>go("home",{tab:"battle"}))}
 
 // ================= 설정 · 보호자 =================
