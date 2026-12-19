@@ -384,9 +384,9 @@ trainer=function(){const av=avParse(U.avatar);const lv=tLv(),xp=(U.txp||0)%100;
  <div id="freqs"></div><h3 style="margin:16px 0 6px">내 친구</h3><div id="flist" style="display:grid;gap:8px"></div>
  ${DB?"":`<p class="muted small">지금은 이 기기에 있는 계정끼리만 찾을 수 있어요. Claude에서 앱을 열면 다른 기기의 친구도 찾을 수 있어요.</p>`}`,()=>render());
  const $m=s=>md.el.querySelector(s);let all=null,sent=new Set();
- const drawRes=async()=>{const q=$m("#fq").value.trim(),el=$m("#fres");if(!q){el.innerHTML="";return}if(!all){el.innerHTML=`<small class="muted">찾는 중…</small>`;all=await NET.players();(await NET.q("freq","from",ACC.nick)).forEach(r=>sent.add(r.to))}
+ const drawRes=async()=>{const q=$m("#fq").value.normalize("NFC").trim(),el=$m("#fres");if(!q){el.innerHTML="";return}if(!all){el.innerHTML=`<small class="muted">찾는 중…</small>`;all=await NET.players();(await NET.q("freq","from",ACC.nick)).forEach(r=>sent.add(r.to))}
   const hits=all.filter(p=>p.nick!==ACC.nick&&p.nick.toLowerCase().includes(q.toLowerCase())).sort((a,b)=>(b.nick.startsWith(q))-(a.nick.startsWith(q))||a.nick.length-b.nick.length).slice(0,20);
-  el.innerHTML=hits.length?hits.map(p=>`<div class="fr"><div class="frav">${monSVG("player",p.av||"0-0-0")}</div><div class="grow"><b>${esc(p.nick)}</b> <small class="muted">Lv.${+p.lv||1}</small></div>${isFriend(p.nick)?`<span class="pill">친구</span>`:sent.has(p.nick)?`<span class="pill">신청함</span>`:`<button class="btn sm" data-req="${esc(p.nick)}">친구 신청</button>`}</div>`).join(""):`<small class="muted">'${esc(q)}'이(가) 들어간 아이디가 없어요.</small>`;
+  el.innerHTML=hits.length?hits.map(p=>`<div class="fr"><div class="frav">${monSVG("player",p.av||"0-0-0")}</div><div class="grow"><b>${esc(p.nick)}</b> <small class="muted">Lv.${+p.lv||1}</small></div>${isFriend(p.nick)?`<span class="pill">친구</span>`:sent.has(p.nick)?`<span class="pill">신청함</span>`:`<button class="btn sm" data-req="${esc(p.nick)}">친구 신청</button>`}</div>`).join(""):`<small class="muted">'${esc(q)}'이(가) 들어간 아이디가 없어요.${DB?"":"<br><b>다른 휴대폰·태블릿에서 만든 계정은 지금 버전에서 찾을 수 없어요.</b>"}</small>`;
   el.querySelectorAll("[data-req]").forEach(b=>b.onclick=async()=>{b.disabled=true;const n=b.dataset.req;const ok=await NET.setReq(ACC.nick,n,"wait");if(ok){sent.add(n);toast(n+"에게 친구 신청을 보냈어요!");drawRes()}else{b.disabled=false;toast("신청을 보내지 못했어요. 잠시 뒤에 다시 해 봐요.")}})};
  let tmr=null;$m("#fq").addEventListener("input",()=>{clearTimeout(tmr);tmr=setTimeout(drawRes,250)});
  const drawReqs=async()=>{const el=$m("#freqs");const inc=(await NET.q("freq","to",ACC.nick)).filter(r=>r.st==="wait"&&!isFriend(r.from));
@@ -475,6 +475,23 @@ openParent=function(md){_openParent(md);const box=md.el.querySelector("#gate");
  wrap.querySelector("#gHome").onclick=reg("home");wrap.querySelector("#gSchool").onclick=reg("school");
  wrap.querySelector("#gMan").onchange=e=>{const g2=geoGet();if(e.target.value)g2.manual={place:e.target.value,until:Date.now()+12*3600e3};else delete g2.manual;geoSet(g2);GEOS={st:"idle"};msg(e.target.value?"지금 있는 곳을 정했어요. 12시간 뒤에는 다시 위치로 찾아요.":"위치(GPS)로 자동으로 찾아요.")};
  wrap.querySelector("#gClear").onclick=()=>{const g2=geoGet();delete g2.home;delete g2.school;geoSet(g2);GEOS={st:"idle"};msg("등록한 장소를 지웠어요.")}};
+
+// ================= 단어 테스트: 시험지처럼 키보드로 쓰기 =================
+function koOK(mine,ans){const n=s=>s.normalize("NFC").replace(/[\s.,!?~'"()]/g,"");const m=n(mine);if(!m)return false;
+ return ans.split(/[,/·;]|\s또는\s/).map(n).filter(Boolean).some(a=>a===m||(m.length>=2&&(a.startsWith(m)||m.startsWith(a)))||a.replace(/색$|하다$|다$/,"")===m.replace(/색$|하다$|다$/,""))}
+function enOK(mine,w){const n=s=>s.toLowerCase().replace(/[^a-z]/g,"");return n(mine)===n(w.en)}
+SCREENS.test=()=>{const T=ST;if(T.done)return testResult();
+ return actHead("테스트",0)+`<div class="screen" style="padding-bottom:30px"><div class="sheet">
+ <div class="sheet-h"><b>📝 오늘의 단어 시험</b><small>비어 있는 칸에 키보드로 써요</small></div>
+ ${T.qs.map((q,i)=>`<div class="srow"><span class="sno">${i+1}</span>
+  <label class="scell"><small>영어</small>${q.mode==="ko"?`<span class="given en">${q.w.en}<button class="spk mini" data-a="say" data-w="${q.w.en}" aria-label="듣기">🔊</button></span>`:`<input class="sin en" data-i="${i}" value="${esc(q.typed||"")}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="latin" enterkeyhint="next" placeholder="spelling">`}</label>
+  <label class="scell"><small>뜻</small>${q.mode==="en"?`<span class="given">${esc(q.w.ko)}</span>`:`<input class="sin" data-i="${i}" value="${esc(q.typed||"")}" autocomplete="off" spellcheck="false" enterkeyhint="next" placeholder="한글로">`}</label></div>`).join("")}
+ <button class="btn wide" data-a="tsubmit" style="margin-top:6px">✏️ 다 썼어요, 채점하기</button></div></div>`};
+AFTER.test=()=>{const ins=[...document.querySelectorAll(".sin")];ins.forEach((el,k)=>{el.oninput=()=>{ST.qs[+el.dataset.i].typed=el.value};el.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();(ins[k+1]||el).focus();if(!ins[k+1])el.blur()}}})};
+A.tsubmit=()=>{const T=ST;const empty=T.qs.filter(q=>!(q.typed||"").trim()).length;
+ const go2=()=>{T.score=0;T.results=T.qs.map(q=>{const mine=(q.typed||"").trim(),ok=q.mode==="ko"?koOK(mine,q.w.ko):enOK(mine,q.w);if(ok)T.score++;return{w:q.w,ok,mine:mine||"(빈칸)",mode:q.mode}});
+  const n=T.score,t=todayState();U.txp+=10;const first=!t.test;if(first)t.test={score:n,best:0,tries:0,paid:0,splits:[]};const T2=Object.assign({best:t.test.score||0,tries:1,paid:reward(t.test.score||0),splits:[]},t.test);if(first){T2.tries=0;T2.paid=0;T2.best=0}t.test=T2;T2.tries++;T2.score=n;T2.splits.push(T.key);T2.best=Math.max(T2.best,n);const gain=Math.max(0,reward(T2.best)-T2.paid);T2.paid+=gain;T.gain=gain;U.balls.ball+=gain;if(first){U.lesson++;advancePlan(t)}save();if(gain)confetti();T.done=1;T.i=6;render();scrollTo(0,0)};
+ if(empty)modal(`<div class="center"><h2>빈칸이 ${empty}개 있어요</h2><p>그래도 채점할까요?</p><div class="row" style="justify-content:center"><button class="btn ghost" data-close>더 쓸래요</button><button class="btn" data-close data-a="tsgo">채점하기</button></div></div>`);else go2();A.tsgo=go2};
 
 // ================= 시작 =================
 const hot=window.claude&&window.claude.hot;
